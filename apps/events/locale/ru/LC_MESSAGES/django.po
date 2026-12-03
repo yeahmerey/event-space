@@ -1,0 +1,95 @@
+msgid ""
+msgstr "Language: ru\nContent-Type: text/plain; charset=UTF-8\n"
+
+msgid "Events"
+msgstr "События"
+
+msgid "Draft"
+msgstr "Черновик"
+
+msgid "Published"
+msgstr "Опубликовано"
+
+msgid "Cancelled"
+msgstr "Отменено"
+
+msgid "Completed"
+msgstr "Завершено"
+
+msgid "title"
+msgstr "название"
+
+msgid "description"
+msgstr "описание"
+
+msgid "organizer"
+msgstr "организатор"
+
+msgid "category"
+msgstr "категория"
+
+msgid "venue"
+msgstr "площадка"
+
+msgid "starts at"
+msgstr "время начала"
+
+msgid "capacity"
+msgstr "вместимость"
+
+msgid "status"
+msgstr "статус"
+
+msgid "created at"
+msgstr "дата создания"
+
+msgid "updated at"
+msgstr "дата изменения"
+
+msgid "event"
+msgstr "событие"
+
+msgid "image"
+msgstr "изображение"
+
+msgid "caption"
+msgstr "подпись"
+
+msgid "ends at"
+msgstr "время окончания"
+
+msgid "Image for %(event)s"
+msgstr "Изображение для %(event)s"
+
+msgid "Published events must start in the future."
+msgstr "Опубликованное событие должно начинаться в будущем."
+
+msgid "Event capacity cannot exceed venue capacity."
+msgstr "Вместимость события не может превышать вместимость площадки."
+
+msgid "End time must be later than start time."
+msgstr "Время окончания должно быть позже времени начала."
+
+msgid "Only the organizer can modify this event."
+msgstr "Только организатор может изменить событие."
+
+msgid "The parent event cannot be changed."
+msgstr "Событие, к которому относится запись, изменить нельзя."
+
+msgid "This status transition is unavailable."
+msgstr "Этот переход между статусами недоступен."
+
+msgid "This event has dependent records."
+msgstr "У события есть связанные записи."
+
+msgid "Event cancelled"
+msgstr "Событие отменено"
+
+msgid "%(title)s has been cancelled."
+msgstr "Событие %(title)s отменено."
+
+msgid "Event details changed"
+msgstr "Данные события изменились"
+
+msgid "%(title)s now starts at %(time)s at %(venue)s."
+msgstr "Событие %(title)s начнётся %(time)s на площадке %(venue)s."

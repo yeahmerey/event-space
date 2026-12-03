@@ -37,3 +37,6 @@ htmlcov/
 # OS
 .DS_Store
 Thumbs.db
+events-demo.sqlite3*
+
+celerybeat-schedule*
