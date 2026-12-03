@@ -14,6 +14,8 @@ from apps.reviews.models import Review, ReviewReply
 from apps.reviews.permissions import IsEventOrganizerForReply, IsReviewAuthorOrReadOnly
 from apps.reviews.serializers import ReviewReplySerializer, ReviewSerializer
 
+from apps.reviews.tasks import notify_organizer_new_review, notify_author_new_reply
+
 REVIEW_RATE = "5/m"
 
 
@@ -35,6 +37,7 @@ class ReviewViewSet(ModelViewSet):
     def perform_create(self, serializer: ReviewSerializer) -> None:
         review = serializer.save(user=self.request.user)
         reset_average_rating(review.event_id)
+        notify_organizer_new_review.delay(review.id)
 
     def perform_update(self, serializer: ReviewSerializer) -> None:
         review = serializer.save()
@@ -81,4 +84,5 @@ class ReviewReplyViewSet(ModelViewSet):
         return queryset
 
     def perform_create(self, serializer: ReviewReplySerializer) -> None:
-        serializer.save(author=self.request.user)
+        reply = serializer.save(author=self.request.user)
+        notify_author_new_reply.delay(reply.id)
