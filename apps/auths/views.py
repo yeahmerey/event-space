@@ -1,3 +1,131 @@
 from django.shortcuts import render
 
-# Create your views here.
+from typing import Any
+
+from django.db.models import ProtectedError, QuerySet
+from django.utils.decorators import method_decorator
+from rest_framework import mixins
+from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
+from rest_framework.permissions import (
+    AllowAny,
+    BasePermission,
+    IsAdminUser,
+    IsAuthenticated,
+)
+from rest_framework.request import Request
+from rest_framework.response import Response
+from rest_framework.serializers import BaseSerializer
+from rest_framework.status import (
+    HTTP_201_CREATED,
+    HTTP_204_NO_CONTENT,
+    HTTP_400_BAD_REQUEST,
+)
+from rest_framework.viewsets import GenericViewSet, ModelViewSet
+from rest_framework_simplejwt.tokens import RefreshToken
+
+from apps.abstracts.decorators import throttle, validate_serializer_data
+from apps.auths.models import Organization, User, UserProfile
+from apps.auths.permissions import (
+    IsOrganizationOwnerOrReadOnly,
+    IsSelfOrAdmin,
+)
+from apps.auths.serializers import (
+    LoginSerializer,
+    OrganizationSerializer,
+    RegisterSerializer,
+    UserProfileSerializer,
+    UserSerializer,
+)
+
+
+class UserViewSet(
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.UpdateModelMixin,
+    mixins.DestroyModelMixin,
+    GenericViewSet,
+):
+    queryset = User.objects.order_by("id")
+    serializer_class = UserSerializer
+
+    def get_permissions(self) -> list[BasePermission]:
+        if self.action in ("register", "login"):
+            return [AllowAny()]
+        if self.action == "list":
+            return [IsAdminUser()]
+        if self.action == "me":
+            return [IsAuthenticated()]
+        return [IsSelfOrAdmin()]
+
+    @action(detail=False, methods=["post"])
+    @method_decorator(throttle(rate="5/m", key="ip"))
+    @validate_serializer_data(RegisterSerializer)
+    def register(
+        self, request: Request, *args: Any, **kwargs: Any
+    ) -> Response:
+        serializer: BaseSerializer = kwargs["serializer"]
+        serializer.save()
+        return Response(serializer.data, status=HTTP_201_CREATED)
+
+    @action(detail=False, methods=["post"])
+    @method_decorator(throttle(rate="5/m", key="ip"))
+    def login(self, request: Request) -> Response:
+        serializer = LoginSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.validated_data["user"]
+        refresh = RefreshToken.for_user(user)
+        return Response(
+            {
+                "refresh": str(refresh),
+                "access": str(refresh.access_token),
+                "user": UserSerializer(user).data,
+            }
+        )
+
+    @action(detail=False, methods=["get", "patch"])
+    def me(self, request: Request) -> Response:
+        if request.method == "GET":
+            return Response(self.get_serializer(request.user).data)
+        serializer = self.get_serializer(
+            request.user, data=request.data, partial=True
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
+    def destroy(
+        self, request: Request, *args: Any, **kwargs: Any
+    ) -> Response:
+        try:
+            self.perform_destroy(self.get_object())
+        except ProtectedError:
+            return Response(
+                {"detail": "User owns related objects."},
+                status=HTTP_400_BAD_REQUEST,
+            )
+        return Response(status=HTTP_204_NO_CONTENT)
+
+
+class UserProfileViewSet(ModelViewSet):
+    serializer_class = UserProfileSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self) -> QuerySet[UserProfile]:
+        return UserProfile.objects.filter(
+            user=self.request.user
+        ).order_by("id")
+
+    def perform_create(self, serializer: BaseSerializer) -> None:
+        if self.get_queryset().exists():
+            raise ValidationError({"detail": "Profile already exists."})
+        serializer.save(user=self.request.user)
+
+
+class OrganizationViewSet(ModelViewSet):
+    queryset = Organization.objects.order_by("id")
+    serializer_class = OrganizationSerializer
+    permission_classes = [IsOrganizationOwnerOrReadOnly]
+
+    def perform_create(self, serializer: BaseSerializer) -> None:
+        serializer.save(owner=self.request.user)

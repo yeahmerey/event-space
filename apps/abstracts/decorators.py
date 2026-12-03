@@ -89,16 +89,26 @@ def throttle(rate: str, key: str):
     if key not in allowed_keys:
         raise ValueError(f"Unsupported throttle key: {key}")
 
+    retry_after = "60" if rate.endswith("/m") else "1"
+
     def decorator(func: Callable):
+        group = f"{func.__module__}.{func.__qualname__}"
+
         @wraps(func)
-        @ratelimit(key=key, rate=rate, method=ratelimit.ALL, block=False)
+        @ratelimit(
+            group=group,
+            key=key,
+            rate=rate,
+            method=ratelimit.ALL,
+            block=False
+        )
         def wrapper(request, *args: Any, **kwargs: Any):
             if getattr(request, "limited", False):
                 response = JsonResponse(
                     {"detail": "Request limit exceeded."},
                     status=429,
                 )
-                response["Retry-After"] = "60"
+                response["Retry-After"] = retry_after
                 return response
 
             return func(request, *args, **kwargs)
