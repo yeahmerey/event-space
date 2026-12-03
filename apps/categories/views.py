@@ -11,7 +11,7 @@ from django.db.models import ProtectedError
 from rest_framework import status
 from apps.abstracts.decorators import throttle
 from django.utils.decorators import method_decorator
-
+from apps.categories.tasks import notify_organizers_new_category
 
 class CategoryViewSet(ModelViewSet):
     queryset = Category.objects.all()
@@ -90,7 +90,15 @@ class CategoryViewSet(ModelViewSet):
     def partial_update(self, request, *args, **kwargs):
         return super().partial_update(request, *args, **kwargs)
 
+    def perform_create(self, serializer):
+        category = serializer.save()
+        notify_organizers_new_category.delay(category.id)
+        cache.delete(self.CACHE_KEY)
     #For protectedError
     # @method_decorator(throttle(rate="10/m", key="user"))
     # def destroy(self, request, *args, **kwargs):
-       
+    @action(detail=False, methods=["get"])
+    def popular(self, request):
+        popular_categories = cache.get("popular_categories", [])
+
+        return Response(popular_categories)
