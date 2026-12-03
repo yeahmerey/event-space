@@ -1,8 +1,9 @@
-
+from django.http import HttpRequest
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q, QuerySet
 from django.urls import reverse_lazy
+from django.utils.translation import gettext_lazy as _
 from django.views.generic import (
     CreateView,
     DeleteView,
@@ -73,18 +74,18 @@ class EventCreateView(LoginRequiredMixin, CreateView):
     form_class = EventForm
     template_name = "events/event_form.html"
 
-    def form_valid(self, form):
+    def form_valid(self, form: EventForm) -> HttpRequest:
         form.instance.organizer = self.request.user
         return super().form_valid(form)
 
 
 class OwnerRequiredMixin(LoginRequiredMixin):
-    def get_object(self, queryset=None):
+    def get_object(self, queryset: QuerySet[Event] | None = None) -> Event:
         obj = super().get_object(queryset)
 
         if obj.organizer_id != self.request.user.pk:
             raise PermissionDenied(
-                "Only the organizer can modify this event."
+                _("Only the organizer can modify this event.")
             )
 
         return obj

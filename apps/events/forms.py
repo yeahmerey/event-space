@@ -1,3 +1,4 @@
+from typing import Any
 from django import forms
 from .models import Event
 class EventForm(forms.ModelForm):
@@ -20,7 +21,7 @@ class EventForm(forms.ModelForm):
             ),
         }
 
-    def __init__(self, *args, **kwargs) -> None:
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self.fields["starts_at"].input_formats = [
             "%Y-%m-%dT%H:%M",
