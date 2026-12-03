@@ -1,0 +1,79 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-03 18:11+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n!=1);\n"
+
+#: apps/reviews/models.py:42
+msgid "Not possible to comment on an incomplete event."
+msgstr "Аяқталмаған іс-шараға пікір қалдыруға болмайды."
+
+#: apps/reviews/models.py:51
+msgid "Only users who attended the event can leave a review."
+msgstr "Пікірді тек іс-шараға қатысқан пайдаланушы ғана қалдыра алады."
+
+#: apps/reviews/models.py:88
+msgid "Only the event organizer can reply to reviews."
+msgstr "Пікірлерге тек іс-шара ұйымдастырушысы ғана жауап бере алады."
+
+#: apps/reviews/tasks.py:38
+#, python-format
+msgid "New review for \"%(event)s\""
+msgstr "\"%(event)s\" туралы жаңа пікір"
+
+#: apps/reviews/tasks.py:40
+#, python-format
+msgid ""
+"%(user)s left a %(rating)s/5 review for \"%(event)s\":\n"
+"\n"
+"%(comment)s"
+msgstr ""
+"%(user)s \"%(event)s\" туралы %(rating)s/5 пікір қалдырды:\n"
+"\n"
+"%(comment)s"
+
+#: apps/reviews/tasks.py:65
+#, python-format
+msgid "Organizer replied to your review of \"%(event)s\""
+msgstr "Ұйымдастырушы сіздің \"%(event)s\" туралы пікіріңізге жауап берді"
+
+#: apps/reviews/tasks.py:66
+#, python-format
+msgid ""
+"Reply:\n"
+"\n"
+"%(content)s"
+msgstr ""
+"Жауап:\n"
+"\n"
+"%(content)s"
+
+#: apps/reviews/tasks.py:96
+#, python-format
+msgid "How was \"%(event)s\"?"
+msgstr "\"%(event)s\" қалай өтті?"
+
+#: apps/reviews/tasks.py:98
+#, python-format
+msgid ""
+"You attended \"%(event)s\" yesterday. Leave a review to help other guests."
+msgstr ""
+"Сіз кеше \"%(event)s\" іс-шарасына қатыстыңыз. Басқа қонақтарға көмектесу "
+"үшін пікір қалдырыңыз."
+
+#: apps/reviews/views.py:63
+msgid "Query parameter 'event' is required."
+msgstr "'event' сұрау параметрі міндетті."
