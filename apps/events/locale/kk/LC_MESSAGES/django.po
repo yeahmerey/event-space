@@ -1,0 +1,95 @@
+msgid ""
+msgstr "Language: kk\nContent-Type: text/plain; charset=UTF-8\n"
+
+msgid "Events"
+msgstr "Іс-шаралар"
+
+msgid "Draft"
+msgstr "Нобай"
+
+msgid "Published"
+msgstr "Жарияланған"
+
+msgid "Cancelled"
+msgstr "Бас тартылған"
+
+msgid "Completed"
+msgstr "Аяқталған"
+
+msgid "title"
+msgstr "атауы"
+
+msgid "description"
+msgstr "сипаттамасы"
+
+msgid "organizer"
+msgstr "ұйымдастырушы"
+
+msgid "category"
+msgstr "санат"
+
+msgid "venue"
+msgstr "өткізу орны"
+
+msgid "starts at"
+msgstr "басталу уақыты"
+
+msgid "capacity"
+msgstr "сыйымдылығы"
+
+msgid "status"
+msgstr "күйі"
+
+msgid "created at"
+msgstr "жасалған уақыты"
+
+msgid "updated at"
+msgstr "өзгертілген уақыты"
+
+msgid "event"
+msgstr "іс-шара"
+
+msgid "image"
+msgstr "сурет"
+
+msgid "caption"
+msgstr "сурет сипаттамасы"
+
+msgid "ends at"
+msgstr "аяқталу уақыты"
+
+msgid "Image for %(event)s"
+msgstr "%(event)s іс-шарасының суреті"
+
+msgid "Published events must start in the future."
+msgstr "Жарияланған іс-шара болашақта басталуы керек."
+
+msgid "Event capacity cannot exceed venue capacity."
+msgstr "Іс-шараның сыйымдылығы өткізу орнының сыйымдылығынан аспауы керек."
+
+msgid "End time must be later than start time."
+msgstr "Аяқталу уақыты басталу уақытынан кейін болуы керек."
+
+msgid "Only the organizer can modify this event."
+msgstr "Бұл іс-шараны тек ұйымдастырушы өзгерте алады."
+
+msgid "The parent event cannot be changed."
+msgstr "Байланыстырылған іс-шараны өзгертуге болмайды."
+
+msgid "This status transition is unavailable."
+msgstr "Күйді бұлай өзгерту мүмкін емес."
+
+msgid "This event has dependent records."
+msgstr "Іс-шараға байланысты жазбалар бар."
+
+msgid "Event cancelled"
+msgstr "Іс-шара тоқтатылды"
+
+msgid "%(title)s has been cancelled."
+msgstr "%(title)s іс-шарасы тоқтатылды."
+
+msgid "Event details changed"
+msgstr "Іс-шара туралы мәлімет өзгерді"
+
+msgid "%(title)s now starts at %(time)s at %(venue)s."
+msgstr "%(title)s іс-шарасы %(time)s уақытында %(venue)s орнында басталады."

@@ -12,6 +12,7 @@ from rest_framework import status
 from apps.abstracts.decorators import throttle
 from django.utils.decorators import method_decorator
 from apps.categories.tasks import notify_organizers_new_category
+from django.utils.translation import gettext as _
 
 class CategoryViewSet(ModelViewSet):
     queryset = Category.objects.all()
@@ -47,7 +48,7 @@ class CategoryViewSet(ModelViewSet):
         except ProtectedError:
             return Response(
                 {
-                    "detail": "Cannot delete category because it is associated with existing events."
+                    "detail": _("Cannot delete category because it is associated with existing events.")
                 },
                 status=status.HTTP_400_BAD_REQUEST
             )
@@ -78,15 +79,15 @@ class CategoryViewSet(ModelViewSet):
         serializer.save()
         cache.delete(self.CACHE_KEY)
 
-    @throttle(rate="10/m", key="user")
+    @method_decorator(throttle(rate="10/m", key="user"))
     def create(self, request, *args, **kwargs):
         return super().create(request, *args, **kwargs)
 
-    @throttle(rate="10/m", key="user")
+    @method_decorator(throttle(rate="10/m", key="user"))
     def update(self, request, *args, **kwargs):
         return super().update(request, *args, **kwargs)
 
-    @throttle(rate="10/m", key="user")
+    @method_decorator(throttle(rate="10/m", key="user"))
     def partial_update(self, request, *args, **kwargs):
         return super().partial_update(request, *args, **kwargs)
 

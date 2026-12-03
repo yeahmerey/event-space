@@ -15,7 +15,7 @@ from django.core import mail
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.test import TestCase, override_settings
-from django.utils import timezone
+from django.utils import timezone, translation
 
 from apps.categories.models import Category
 from apps.events.models import Event
@@ -250,3 +250,34 @@ class RegistrationTaskTests(BaseRegistrationTestCase):
 
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, [self.user.email])
+
+
+class RegistrationTranslationTests(BaseRegistrationTestCase):
+    def test_status_labels_are_translated(self) -> None:
+        with translation.override("ru"):
+            self.assertEqual(str(Registration.Status.CANCELLED.label), "Отменена")
+        with translation.override("kk"):
+            self.assertEqual(str(Ticket.Status.VALID.label), "Жарамды")
+
+    def test_validation_error_is_translated(self) -> None:
+        self.event.status = Event.Status.DRAFT
+        self.event.save()
+        registration = Registration(user=self.user, event=self.event)
+
+        with translation.override("ru"):
+            with self.assertRaises(ValidationError) as error:
+                registration.full_clean()
+
+            self.assertIn(
+                "Зарегистрироваться можно только на опубликованные события.",
+                error.exception.message_dict["event"],
+            )
+
+    def test_ticket_email_is_translated(self) -> None:
+        registration = Registration.objects.create(user=self.user, event=self.event)
+
+        with patch("apps.registrations.tasks.user_language", return_value="kk"):
+            send_ticket_email(registration.id)
+
+        self.assertIn("билетіңіз", mail.outbox[0].subject)
+        self.assertIn(registration.ticket.code, mail.outbox[0].body)

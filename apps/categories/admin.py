@@ -3,7 +3,7 @@ from django.contrib.admin import ModelAdmin, register, display
 from django.http import HttpRequest
 
 from apps.categories.models import Category
-
+from django.utils.translation import gettext_lazy as _
 
 @register(Category)
 class CategoryAdmin(ModelAdmin):
@@ -57,7 +57,7 @@ class CategoryAdmin(ModelAdmin):
     show_full_result_count = True
 
     @staticmethod
-    @display(description="Description")
+    @display(description=_("Description"))
     def description_preview(obj: Category) -> str:
         """Return a short description for the list page."""
         if not obj.description:

@@ -17,6 +17,7 @@ from django.db import transaction
 from django.db.models import Q, QuerySet
 from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
+from django.utils.translation import gettext_lazy as _
 
 from apps.abstracts.decorators import throttle
 from apps.registrations.caches import get_free_seats, reset_free_seats
@@ -35,8 +36,8 @@ from apps.registrations.serializers import (
 from apps.registrations.tasks import send_cancellation_email, send_ticket_email
 
 ID_REGEX = r"\d+"
-ONLY_ACTIVE_ERROR = "Only an active registration can be cancelled."
-TICKET_NOT_VALID_ERROR = "This ticket is not valid (already used or void)."
+ONLY_ACTIVE_ERROR = _("Only an active registration can be cancelled.")
+TICKET_NOT_VALID_ERROR = _("This ticket is not valid (already used or void).")
 REGISTRATION_RATE = "5/m"
 CHECK_IN_RATE = "30/m"
 

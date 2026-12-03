@@ -40,14 +40,16 @@ class UserManager(BaseUserManager):
     def create_user(
         self,
         email: str,
-        full_name: str,
+        first_name: str,
+        last_name: str,
         password: str,
         **kwargs: dict[str, Any],
     ) -> 'User':
         
         new_user: 'User' = self.__obtain_user_instance(
             email=email,
-            full_name=full_name,
+            first_name=first_name,
+            last_name=last_name,
             password=password,
             **kwargs,
         )
@@ -83,17 +85,25 @@ class User(AbstractBaseUser, PermissionsMixin):
     email = EmailField(max_length=150, unique=True, db_index=True, null=False)
     first_name = CharField(max_length=50, null=False)
     last_name = CharField(max_length=50, null=False)
-    password = CharField(null=False)
+    # password = CharField(null=False)
     is_active = BooleanField(default=True)
     is_staff = BooleanField(default=False)
+
+    preferred_language = models.CharField(
+        max_length=2, 
+        choices=settings.LANGUAGES, 
+        default="en", 
+        verbose_name="Preferred language", 
+    )
+
 
     objects = UserManager()
 
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = ['first_name', 'last_name']
 
-    def __str__(self):
-        return super().__str__()
+    def __str__(self) -> str:
+        return self.email
 
 
 class UserProfile(models.Model):
