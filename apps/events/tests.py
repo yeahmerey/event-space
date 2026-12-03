@@ -1,18 +1,32 @@
-
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
-from django.test import TestCase
-from django.urls import reverse
+from django.test import TestCase, override_settings
+from django.urls import include, path, reverse
 from django.utils import timezone
+from rest_framework.test import APIClient
 
 from apps.categories.models import Category
 from apps.venues.models import Venue
 
 from .models import Event, EventImage, EventSchedule
 
+urlpatterns = [
+    path("api/", include("apps.events.api_urls")),
+    path("events/", include("apps.events.urls")),
+]
 
+
+@override_settings(
+    ROOT_URLCONF=__name__,
+    CACHES={
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        },
+    },
+)
 class EventTests(TestCase):
     def setUp(self) -> None:
         user_model = get_user_model()
@@ -59,23 +73,18 @@ class EventTests(TestCase):
             self.event.full_clean()
 
     def test_event_list(self) -> None:
-        response = self.client.get(
-            reverse("events:list")
-        )
+        response = self.client.get(reverse("events:list"))
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "AI Conference")
 
     def test_anonymous_cannot_create_event(self) -> None:
-        response = self.client.get(
-            reverse("events:create")
-        )
+        response = self.client.get(reverse("events:create"))
 
         self.assertEqual(response.status_code, 302)
 
     def test_other_user_cannot_edit_event(self) -> None:
         user_model = get_user_model()
-
         other_user = user_model(
             email="other@example.com",
             first_name="Other",
@@ -85,13 +94,9 @@ class EventTests(TestCase):
         other_user.save()
 
         self.client.force_login(other_user)
+        url = reverse("events:update", kwargs={"pk": self.event.pk})
 
-        response = self.client.get(
-            reverse(
-                "events:update",
-                kwargs={"pk": self.event.pk},
-            )
-        )
+        response = self.client.get(url)
 
         self.assertEqual(response.status_code, 403)
 
@@ -118,3 +123,76 @@ class EventTests(TestCase):
         self.assertEqual(image.event, self.event)
         self.assertEqual(self.event.images.count(), 1)
 
+    def test_api_guest_cannot_edit_published_event(self) -> None:
+        user_model = get_user_model()
+        guest = user_model.objects.create(
+            email="guest@example.com",
+            first_name="Test",
+            last_name="Guest",
+        )
+
+        client = APIClient()
+        client.force_authenticate(user=guest)
+        url = reverse("events-api:event-detail", args=[self.event.pk])
+
+        response = client.patch(url, {"capacity": 150}, format="json")
+
+        self.assertEqual(response.status_code, 403)
+        self.event.refresh_from_db()
+        self.assertEqual(self.event.capacity, 100)
+
+    def test_api_draft_is_hidden_from_anonymous_user(self) -> None:
+        self.event.status = Event.Status.DRAFT
+        self.event.save(update_fields=["status"])
+        url = reverse("events-api:event-detail", args=[self.event.pk])
+
+        response = APIClient().get(url)
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_api_rejects_capacity_above_venue_limit(self) -> None:
+        client = APIClient()
+        client.force_authenticate(user=self.organizer)
+        url = reverse("events-api:event-detail", args=[self.event.pk])
+
+        response = client.patch(url, {"capacity": 300}, format="json")
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("capacity", response.data)
+
+    def test_api_organizer_can_publish_draft(self) -> None:
+        self.event.status = Event.Status.DRAFT
+        self.event.save(update_fields=["status"])
+
+        client = APIClient()
+        client.force_authenticate(user=self.organizer)
+        url = reverse("events-api:event-publish", args=[self.event.pk])
+
+        response = client.post(url)
+
+        self.assertEqual(response.status_code, 200)
+        self.event.refresh_from_db()
+        self.assertEqual(self.event.status, Event.Status.PUBLISHED)
+
+    def test_api_sixth_create_request_is_throttled(self) -> None:
+        cache.clear()
+        self.addCleanup(cache.clear)
+
+        client = APIClient()
+        client.force_authenticate(user=self.organizer)
+        url = reverse("events-api:event-list")
+        payload = {
+            "title": "Rate limit demo",
+            "description": "API test",
+            "category": self.category.pk,
+            "venue": self.venue.pk,
+            "starts_at": self.event.starts_at.isoformat(),
+            "capacity": 20,
+        }
+
+        for _ in range(5):
+            response = client.post(url, payload, format="json")
+            self.assertEqual(response.status_code, 201, response.data)
+
+        response = client.post(url, payload, format="json")
+        self.assertEqual(response.status_code, 429)
