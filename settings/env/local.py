@@ -11,3 +11,10 @@ DATABASES = {
         'NAME': 'db.sqlite3',
     }
 }
+MAILERS = {
+    "default": {
+        "BACKEND": "django.core.mail.backends.console.EmailBackend",
+    }
+}
+
+DEFAULT_FROM_EMAIL = "noreply@event-space.local"
