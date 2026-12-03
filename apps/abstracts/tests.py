@@ -2,6 +2,7 @@ from django.core.cache import cache
 from django.test import RequestFactory, TestCase
 from django.http import JsonResponse
 from django.contrib.auth.models import AnonymousUser
+from django.test.utils import override_settings
 
 from apps.abstracts.decorators import throttle
 
@@ -11,6 +12,7 @@ def test_throttled_view(request):
     return JsonResponse({"detail": "Request successful."})
 
 
+@override_settings(CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}})
 class ThrottleTestCase(TestCase):
     def setUp(self):
         cache.clear()  # Clear the cache before each test
