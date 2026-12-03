@@ -1,6 +1,7 @@
 from django.shortcuts import render
 
 from typing import Any
+import secrets
 
 from django.db.models import ProtectedError, QuerySet
 from django.utils.decorators import method_decorator
@@ -31,11 +32,19 @@ from apps.auths.permissions import (
     IsSelfOrAdmin,
 )
 from apps.auths.serializers import (
+    LanguageSerializer,
     LoginSerializer,
     OrganizationSerializer,
+    PasswordResetConfirmSerializer,
+    PasswordResetRequestSerializer,
     RegisterSerializer,
     UserProfileSerializer,
     UserSerializer,
+)
+from apps.auths.tasks import send_password_reset_email, send_welcome_email
+from apps.auths.caches import (
+    PasswordResetOTPCacheAccessor,
+    PreferredLanguageCacheAccessor,
 )
 
 
@@ -50,11 +59,16 @@ class UserViewSet(
     serializer_class = UserSerializer
 
     def get_permissions(self) -> list[BasePermission]:
-        if self.action in ("register", "login"):
+        if self.action in (
+            "register",
+            "login",
+            "password_reset",
+            "password_reset_confirm",
+        ):
             return [AllowAny()]
         if self.action == "list":
             return [IsAdminUser()]
-        if self.action == "me":
+        if self.action in ("me", "language"):
             return [IsAuthenticated()]
         return [IsSelfOrAdmin()]
 
@@ -65,7 +79,8 @@ class UserViewSet(
         self, request: Request, *args: Any, **kwargs: Any
     ) -> Response:
         serializer: BaseSerializer = kwargs["serializer"]
-        serializer.save()
+        user = serializer.save()
+        send_welcome_email.delay(user.pk)
         return Response(serializer.data, status=HTTP_201_CREATED)
 
     @action(detail=False, methods=["post"])
@@ -93,6 +108,51 @@ class UserViewSet(
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data)
+
+    @action(detail=False, methods=["patch"])
+    def language(self, request: Request) -> Response:
+        serializer = LanguageSerializer(request.user, data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        PreferredLanguageCacheAccessor.delete(request.user.pk)
+        return Response(serializer.data)
+
+    @action(detail=False, methods=["post"], url_path="password-reset")
+    @method_decorator(throttle(rate="3/m", key="ip"))
+    def password_reset(self, request: Request) -> Response:
+        serializer = PasswordResetRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = User.objects.filter(
+            email=serializer.validated_data["email"], is_active=True
+        ).first()
+        if user is not None:
+            code = f"{secrets.randbelow(10 ** 6):06d}"
+            PasswordResetOTPCacheAccessor.set(user.pk, code)
+            send_password_reset_email.delay(user.pk, code)
+        return Response({"detail": "If the account exists, a code was sent."})
+
+    @action(
+        detail=False, methods=["post"], url_path="password-reset/confirm"
+    )
+    @method_decorator(throttle(rate="5/m", key="ip"))
+    def password_reset_confirm(self, request: Request) -> Response:
+        serializer = PasswordResetConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        user = User.objects.filter(
+            email=data["email"], is_active=True
+        ).first()
+        if user is None or not PasswordResetOTPCacheAccessor.check(
+            user.pk, data["code"]
+        ):
+            return Response(
+                {"detail": "Invalid or expired code."},
+                status=HTTP_400_BAD_REQUEST,
+            )
+        user.set_password(data["new_password"])
+        user.save(update_fields=["password"])
+        PasswordResetOTPCacheAccessor.delete(user.pk)
+        return Response({"detail": "Password has been changed."})
 
     def destroy(
         self, request: Request, *args: Any, **kwargs: Any

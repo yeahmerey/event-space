@@ -57,3 +57,24 @@ class OrganizationSerializer(serializers.ModelSerializer):
             "contact_email", "website", "created_at",
         )
         read_only_fields = ("id", "owner", "created_at")
+
+
+class LanguageSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ("preferred_language",)
+        extra_kwargs = {"preferred_language": {"required": True}}
+
+
+class PasswordResetRequestSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+
+
+class PasswordResetConfirmSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    code = serializers.CharField(min_length=6, max_length=6)
+    new_password = serializers.CharField(write_only=True)
+
+    def validate_new_password(self, value: str) -> str:
+        validate_password(value)
+        return value
