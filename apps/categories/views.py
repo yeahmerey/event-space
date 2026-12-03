@@ -1,6 +1,7 @@
 from rest_framework.decorators import action
 from rest_framework.viewsets import ModelViewSet
-
+from django.core.cache import cache
+from rest_framework import status
 from apps.categories.models import Category
 from apps.categories.serializers import CategorySerializer, CategoryEventSerializer
 from rest_framework.response import Response
@@ -8,11 +9,17 @@ from apps.categories.permissions import IsAdminOrReadOnly
 from apps.events.models import Event
 from django.db.models import ProtectedError
 from rest_framework import status
+from apps.abstracts.decorators import throttle
+from django.utils.decorators import method_decorator
+
 
 class CategoryViewSet(ModelViewSet):
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
     permission_classes = [IsAdminOrReadOnly]
+
+    CACHE_KEY="categories_list"
+    CACHE_TIMEOUT=300
 
     # Override the list method to return all categories.
     @action(detail=True, methods=["get"])
@@ -36,6 +43,7 @@ class CategoryViewSet(ModelViewSet):
 
         try: 
             self.perform_destroy(instance)
+            cache.delete(self.CACHE_KEY)
         except ProtectedError:
             return Response(
                 {
@@ -44,3 +52,45 @@ class CategoryViewSet(ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+    def list(self, request, *args, **kwargs):
+        cached_data = cache.get(self.CACHE_KEY)
+
+        if cached_data is not None:
+            return Response(cached_data)
+
+        queryset = self.filter_queryset(self.get_queryset())
+        serializer = self.get_serializer(queryset, many=True)
+
+        cache.set(
+            self.CACHE_KEY, 
+            serializer.data, 
+            self.CACHE_TIMEOUT
+        )
+
+        return Response(serializer.data)
+
+    def perform_create(self, serializer):
+        serializer.save()
+        cache.delete(self.CACHE_KEY)
+
+    def perform_update(self, serializer):
+        serializer.save()
+        cache.delete(self.CACHE_KEY)
+
+    @throttle(rate="10/m", key="user")
+    def create(self, request, *args, **kwargs):
+        return super().create(request, *args, **kwargs)
+
+    @throttle(rate="10/m", key="user")
+    def update(self, request, *args, **kwargs):
+        return super().update(request, *args, **kwargs)
+
+    @throttle(rate="10/m", key="user")
+    def partial_update(self, request, *args, **kwargs):
+        return super().partial_update(request, *args, **kwargs)
+
+    #For protectedError
+    # @method_decorator(throttle(rate="10/m", key="user"))
+    # def destroy(self, request, *args, **kwargs):
+       

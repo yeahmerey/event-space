@@ -4,6 +4,11 @@ from decouple import config
 SECRET_KEY = config("EVENT_SECRET_KEY", cast=str)
 ENV_ID = config("EVENT_ENV_ID", cast=str)
 
+
+REDIS_HOST = config("REDIS_HOST", default="127.0.0.1")
+REDIS_PORT = config("REDIS_PORT", cast=int, default=6379)
+REDIS_DB = config("REDIS_DB", cast=int, default=1)
+
 # REST framework settings for authentication and permissions
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
