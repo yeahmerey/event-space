@@ -34,7 +34,7 @@ class CustomUserAdmin(UserAdmin):
             )
         }),
         ("Dates", {
-            "fields": ("last_login", "date_joined")
+            "fields": ("last_login",)
         }),
     )
 
