@@ -40,14 +40,16 @@ class UserManager(BaseUserManager):
     def create_user(
         self,
         email: str,
-        full_name: str,
+        first_name: str,
+        last_name: str,
         password: str,
         **kwargs: dict[str, Any],
     ) -> 'User':
         
         new_user: 'User' = self.__obtain_user_instance(
             email=email,
-            full_name=full_name,
+            first_name=first_name,
+            last_name=last_name,
             password=password,
             **kwargs,
         )
@@ -87,7 +89,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     is_active = BooleanField(default=True)
     is_staff = BooleanField(default=False)
 
-    oobjects = UserManager()
+    objects = UserManager()
 
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = ['first_name', 'last_name']

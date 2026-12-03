@@ -31,7 +31,7 @@ DJANGO_AND_THIRD_PARTY_APPS = [
 ]
 
 PROJECT_APPS = [
-    'apps.auths',
+    'apps.auths.apps.AuthsConfig',
     'apps.categories', 
     'apps.venues',
 ]
