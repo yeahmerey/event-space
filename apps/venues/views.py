@@ -12,6 +12,8 @@ from django.core.cache import cache
 from django.utils.decorators import method_decorator
 from apps.abstracts.decorators import throttle
 from apps.venues.tasks import notify_organizers_venue_deactivated
+from django.utils.translation import gettext as _
+
 class VenueViewSet(ModelViewSet):
     """
     A viewset for viewing and editing venue instances.
@@ -73,7 +75,7 @@ class VenueViewSet(ModelViewSet):
         self.invalidate_venues_cache()  # Invalidate the cache after deactivating a venue
         notify_organizers_venue_deactivated.delay(venue.id)
         return Response(
-            {"detail": f"Venue '{venue.name}' has been deactivated."},
+            {"detail": _("Venue '%(name)s' has been deactivated.") % {"name": venue.name}},
             status=status.HTTP_200_OK,
         )
 
@@ -85,7 +87,7 @@ class VenueViewSet(ModelViewSet):
         return f"{self.CACHE_KEY_PREFIX}:{user_type}:{city or 'all'}"
 
     def list(self, request, *args, **kwargs):
-        cache_key = self.get.cache.key()
+        cache_key = self.get_cache_key()
         cached_data = cache.get(cache_key)
 
         if cached_data is not None:

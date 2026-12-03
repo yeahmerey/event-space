@@ -87,10 +87,20 @@ class User(AbstractBaseUser, PermissionsMixin):
     is_active = BooleanField(default=True)
     is_staff = BooleanField(default=False)
 
+    preferred_language = models.CharField(
+        max_length=2, 
+        choices=settings.LANGUAGES, 
+        default="en", 
+        verbose_name="Preferred language", 
+    )
+
+
     objects = UserManager()
 
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = ['first_name', 'last_name']
+
+    
 
     def __str__(self):
         return super().__str__()
