@@ -8,7 +8,9 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework import status
 from django.utils import timezone
-
+from django.core.cache import cache
+from django.utils.decorators import method_decorator
+from apps.abstracts.decorators import throttle
 
 class VenueViewSet(ModelViewSet):
     """
@@ -16,6 +18,8 @@ class VenueViewSet(ModelViewSet):
     """
     serializer_class = VenueSerializer
     permission_classes = [IsAdminOrReadOnly]
+    CACHE_TIMEOUT = 300
+    CACHE_KEY_PREFIX = "venues_list"
 
     def get_queryset(self):
         user = self.request.user
@@ -66,10 +70,73 @@ class VenueViewSet(ModelViewSet):
 
         venue.is_active = False
         venue.save(update_fields=["is_active"])
+        self.invalidate_venues_cache()  # Invalidate the cache after deactivating a venue
 
         return Response(
             {"detail": f"Venue '{venue.name}' has been deactivated."},
             status=status.HTTP_200_OK,
         )
+
+    def get_cache_key(self): 
+        user = self.request.user
+        city = self.request.query_params.get("city", "").strip().lower()
+
+        user_type = "staff" if user.is_authenticated and user.is_staff else "public"
+        return f"{self.CACHE_KEY_PREFIX}:{user_type}:{city or 'all'}"
+
+    def list(self, request, *args, **kwargs):
+        cache_key = self.get.cache.key()
+        cached_data = cache.get(cache_key)
+
+        if cached_data is not None:
+            return Response(cached_data)
+
+        queryset = self.filter_queryset(self.get_queryset())
+        serializer = self.get_serializer(queryset, many=True)
+
+        cache.set(cache_key, serializer.data, self.CACHE_TIMEOUT)
+
+        return Response(serializer.data)
+
+    def invalidate_venues_cache(self):
+        cache.delete_pattern(f"{self.CACHE_KEY_PREFIX}:*")
+
+    def perform_create(self, serializer):
+        serializer.save()
+        self.invalidate_venues_cache()
+
+    def perform_update(self, serializer):
+        serializer.save()
+        self.invalidate_venues_cache()
+
+    def perform_destroy(self, instance):
+        instance.delete()
+        self.invalidate_venues_cache()
     
+    @method_decorator(throttle(rate="10/m", key="user"))
+    def create(self, request, *args, **kwargs):
+        return super().create(request, *args, **kwargs)
+
+
+    @method_decorator(throttle(rate="10/m", key="user"))
+    def update(self, request, *args, **kwargs):
+        return super().update(request, *args, **kwargs)
+
+
+    @method_decorator(throttle(rate="10/m", key="user"))
+    def partial_update(self, request, *args, **kwargs):
+        return super().partial_update(request, *args, **kwargs)
+
+
+    @method_decorator(throttle(rate="10/m", key="user"))
+    def destroy(self, request, *args, **kwargs):
+        return super().destroy(request, *args, **kwargs)
+
+    # @action(
+    #     detail=True,
+    #     methods=["post"],
+    #     permission_classes=[IsAdminOrReadOnly],
+    # )
+    # @method_decorator(throttle(rate="10/m", key="user"))
+    # def deactivate(self, request, pk=None):
         
