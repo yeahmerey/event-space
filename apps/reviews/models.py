@@ -4,6 +4,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.utils.translation import gettext_lazy as _
  
  
 class Review(models.Model):
@@ -38,7 +39,7 @@ class Review(models.Model):
        errors = {}
  
        if self.event.status != Event.Status.COMPLETED:
-           errors["event"] = "Not possible to comment on an incomplete event."
+           errors["event"] = _("Not possible to comment on an incomplete event.")
  
        attended = Registration.objects.filter(
            user_id=self.user_id,
@@ -47,7 +48,7 @@ class Review(models.Model):
        ).exists()
  
        if not attended:
-           errors["user"] = "Only users who attended the event can leave a review."
+           errors["user"] = _("Only users who attended the event can leave a review.")
  
        if errors:
            raise ValidationError(errors)
@@ -84,7 +85,7 @@ class ReviewReply(models.Model):
  
        if self.author_id != self.review.event.organizer_id:
            raise ValidationError(
-               {"author": "Only the event organizer can reply to reviews."}
+               {"author": _("Only the event organizer can reply to reviews.")}
            )
  
    def save(self, *args: Any, **kwargs: Any) -> None:

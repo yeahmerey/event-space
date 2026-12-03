@@ -15,6 +15,7 @@ from apps.reviews.permissions import IsEventOrganizerForReply, IsReviewAuthorOrR
 from apps.reviews.serializers import ReviewReplySerializer, ReviewSerializer
 
 from apps.reviews.tasks import notify_organizer_new_review, notify_author_new_reply
+from django.utils.translation import gettext_lazy as _
 
 REVIEW_RATE = "5/m"
 
@@ -59,7 +60,7 @@ class ReviewViewSet(ModelViewSet):
         event_id = request.query_params.get("event")
         if not event_id:
             return Response(
-                {"detail": "Query parameter 'event' is required."},
+                {"detail": _("Query parameter 'event' is required.")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         return Response(
