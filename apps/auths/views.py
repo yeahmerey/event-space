@@ -3,6 +3,7 @@ from django.shortcuts import render
 from typing import Any
 import secrets
 
+from django.utils.translation import gettext_lazy as _
 from django.db.models import ProtectedError, QuerySet
 from django.utils.decorators import method_decorator
 from rest_framework import mixins
@@ -129,7 +130,7 @@ class UserViewSet(
             code = f"{secrets.randbelow(10 ** 6):06d}"
             PasswordResetOTPCacheAccessor.set(user.pk, code)
             send_password_reset_email.delay(user.pk, code)
-        return Response({"detail": "If the account exists, a code was sent."})
+        return Response({"detail": _("If the account exists, a code was sent.")})
 
     @action(
         detail=False, methods=["post"], url_path="password-reset/confirm"
@@ -146,13 +147,13 @@ class UserViewSet(
             user.pk, data["code"]
         ):
             return Response(
-                {"detail": "Invalid or expired code."},
+                {"detail": _("Invalid or expired code.")},
                 status=HTTP_400_BAD_REQUEST,
             )
         user.set_password(data["new_password"])
         user.save(update_fields=["password"])
         PasswordResetOTPCacheAccessor.delete(user.pk)
-        return Response({"detail": "Password has been changed."})
+        return Response({"detail": _("Password has been changed.")})
 
     def destroy(
         self, request: Request, *args: Any, **kwargs: Any
@@ -161,7 +162,7 @@ class UserViewSet(
             self.perform_destroy(self.get_object())
         except ProtectedError:
             return Response(
-                {"detail": "User owns related objects."},
+                {"detail": _("User owns related objects.")},
                 status=HTTP_400_BAD_REQUEST,
             )
         return Response(status=HTTP_204_NO_CONTENT)
@@ -178,7 +179,7 @@ class UserProfileViewSet(ModelViewSet):
 
     def perform_create(self, serializer: BaseSerializer) -> None:
         if self.get_queryset().exists():
-            raise ValidationError({"detail": "Profile already exists."})
+            raise ValidationError({"detail": _("Profile already exists.")})
         serializer.save(user=self.request.user)
 
 

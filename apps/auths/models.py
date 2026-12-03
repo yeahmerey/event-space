@@ -3,6 +3,7 @@ from django.db import models
 from django.core.exceptions import ValidationError
 from typing import Any
 from django.conf import settings
+from django.utils.translation import gettext_lazy as _
 
 from django.contrib.auth.models import (
     AbstractBaseUser, 
@@ -27,7 +28,7 @@ class UserManager(BaseUserManager):
             **kwargs: dict[str, Any],
     ) -> 'User':
         if not email:
-            raise ValidationError(message='Email field is required', code='email_empty')
+            raise ValidationError(message=_('Email field is required'), code='email_empty')
 
         new_user: 'User' = self.model(
             email = self.normalize_email(email),
@@ -80,47 +81,63 @@ class UserManager(BaseUserManager):
 
 
 
-class User(AbstractBaseUser, PermissionsMixin): 
-
-    email = EmailField(max_length=150, unique=True, db_index=True, null=False)
-    first_name = CharField(max_length=50, null=False)
-    last_name = CharField(max_length=50, null=False)
-    # password = CharField(null=False)
-    is_active = BooleanField(default=True)
-    is_staff = BooleanField(default=False)
-
-    preferred_language = models.CharField(
-        max_length=2, 
-        choices=settings.LANGUAGES, 
-        default="en", 
-        verbose_name="Preferred language", 
+class User(AbstractBaseUser, PermissionsMixin):
+    email = EmailField(_("email"), max_length=150, unique=True, db_index=True)
+    first_name = CharField(_("first name"), max_length=50)
+    last_name = CharField(_("last name"), max_length=50)
+    is_active = BooleanField(_("active"), default=True)
+    is_staff = BooleanField(_("staff status"), default=False)
+    preferred_language = CharField(
+        _("preferred language"),
+        max_length=2,
+        choices=settings.LANGUAGES,
+        default="en",
     )
-
 
     objects = UserManager()
 
-    USERNAME_FIELD = 'email'
-    REQUIRED_FIELDS = ['first_name', 'last_name']
+    USERNAME_FIELD = "email"
+    REQUIRED_FIELDS = ["first_name", "last_name"]
+
+    class Meta:
+        verbose_name = _("user")
+        verbose_name_plural = _("users")
 
     def __str__(self) -> str:
         return self.email
 
 
 class UserProfile(models.Model):
+    user = OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name="profile",
+        verbose_name=_("user"),
+    )
+    bio = CharField(_("bio"), max_length=500)
+    phone = CharField(_("phone"), max_length=15)
+    avatar_url = CharField(_("avatar URL"), max_length=500)
+    created_at = models.DateTimeField(_("created at"), auto_now_add=True)
+    updated_at = models.DateTimeField(_("updated at"), auto_now=True)
 
-    user = OneToOneField( User, on_delete=models.CASCADE, related_name='profile')
-    bio = CharField(max_length=500)
-    phone = CharField(max_length=15)
-    avatar_url = CharField(max_length=500)
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
+    class Meta:
+        verbose_name = _("user profile")
+        verbose_name_plural = _("user profiles")
 
 
 class Organization(models.Model):
+    name = CharField(_("name"), max_length=50, unique=True)
+    description = CharField(_("description"), max_length=500)
+    owner = ForeignKey(
+        User,
+        on_delete=models.PROTECT,
+        related_name="owned_organizations",
+        verbose_name=_("owner"),
+    )
+    contact_email = EmailField(_("contact email"), max_length=50)
+    website = CharField(_("website"), max_length=200)
+    created_at = models.DateTimeField(_("created at"), auto_now_add=True)
 
-    name = CharField(max_length=50, unique=True, null=False)
-    description = CharField(max_length=500, null=False)
-    owner = ForeignKey( User, on_delete=models.PROTECT, related_name='owned_organizations')
-    contact_email = EmailField(max_length=50, null=False)
-    website = CharField(max_length=200)
-    created_at = models.DateTimeField(auto_now_add=True)
+    class Meta:
+        verbose_name = _("organization")
+        verbose_name_plural = _("organizations")

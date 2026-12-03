@@ -3,6 +3,7 @@ from typing import Any
 from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
+from django.utils.translation import gettext_lazy as _
 
 from apps.auths.models import Organization, User, UserProfile
 
@@ -34,7 +35,7 @@ class LoginSerializer(serializers.Serializer):
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         user = authenticate(email=attrs["email"], password=attrs["password"])
         if user is None:
-            raise serializers.ValidationError("Invalid email or password.")
+            raise serializers.ValidationError(_("Invalid email or password."))
         attrs["user"] = user
         return attrs
 

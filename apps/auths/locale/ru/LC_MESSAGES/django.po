@@ -1,0 +1,165 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-04 02:00+0500\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || "
+"(n%100>=11 && n%100<=14)? 2 : 3);\n"
+#: .\apps.py:7
+msgid "Authentication"
+msgstr ""
+
+#: .\models.py:31
+msgid "Email field is required"
+msgstr ""
+
+#: .\models.py:85
+msgid "email"
+msgstr ""
+
+#: .\models.py:86
+msgid "first name"
+msgstr ""
+
+#: .\models.py:87
+msgid "last name"
+msgstr ""
+
+#: .\models.py:88
+msgid "active"
+msgstr ""
+
+#: .\models.py:89
+msgid "staff status"
+msgstr ""
+
+#: .\models.py:91
+msgid "preferred language"
+msgstr ""
+
+#: .\models.py:103 .\models.py:115
+msgid "user"
+msgstr ""
+
+#: .\models.py:104
+msgid "users"
+msgstr ""
+
+#: .\models.py:117
+msgid "bio"
+msgstr ""
+
+#: .\models.py:118
+msgid "phone"
+msgstr ""
+
+#: .\models.py:119
+msgid "avatar URL"
+msgstr ""
+
+#: .\models.py:120 .\models.py:139
+msgid "created at"
+msgstr ""
+
+#: .\models.py:121
+msgid "updated at"
+msgstr ""
+
+#: .\models.py:124
+msgid "user profile"
+msgstr ""
+
+#: .\models.py:125
+msgid "user profiles"
+msgstr ""
+
+#: .\models.py:129
+msgid "name"
+msgstr ""
+
+#: .\models.py:130
+msgid "description"
+msgstr ""
+
+#: .\models.py:135
+msgid "owner"
+msgstr ""
+
+#: .\models.py:137
+msgid "contact email"
+msgstr ""
+
+#: .\models.py:138
+msgid "website"
+msgstr ""
+
+#: .\models.py:142
+msgid "organization"
+msgstr ""
+
+#: .\models.py:143
+msgid "organizations"
+msgstr ""
+
+#: .\serializers.py:38
+msgid "Invalid email or password."
+msgstr ""
+
+#: .\tasks.py:22
+msgid "Welcome to Event Space"
+msgstr ""
+
+#: .\tasks.py:23
+msgid "Your account has been created."
+msgstr ""
+
+#: .\tasks.py:35
+msgid "Password reset code"
+msgstr ""
+
+#: .\tasks.py:36
+#, python-format
+msgid "Your code: %(code)s. It is valid for 5 minutes."
+msgstr ""
+
+#: .\tasks.py:49
+msgid "Complete your profile"
+msgstr ""
+
+#: .\tasks.py:50
+msgid "Please fill in your Event Space profile."
+msgstr ""
+
+#: .\views.py:133
+msgid "If the account exists, a code was sent."
+msgstr ""
+
+#: .\views.py:150
+msgid "Invalid or expired code."
+msgstr ""
+
+#: .\views.py:156
+msgid "Password has been changed."
+msgstr ""
+
+#: .\views.py:165
+msgid "User owns related objects."
+msgstr ""
+
+#: .\views.py:182
+msgid "Profile already exists."
+msgstr ""
