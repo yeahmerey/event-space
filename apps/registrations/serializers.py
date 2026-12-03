@@ -4,6 +4,7 @@ from rest_framework import serializers
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 
+from apps.events.models import Event
 from apps.registrations.models import Registration, Ticket
 
 
@@ -77,3 +78,9 @@ class RegistrationStatusSerializer(serializers.ModelSerializer):
 
 class CheckInSerializer(serializers.Serializer):
     code = serializers.CharField()
+
+
+class FreeSeatsQuerySerializer(serializers.Serializer):
+    event = serializers.PrimaryKeyRelatedField(
+        queryset=Event.objects.filter(status=Event.Status.PUBLISHED)
+    )

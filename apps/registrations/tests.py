@@ -5,23 +5,33 @@ from rest_framework.status import (
     HTTP_201_CREATED,
     HTTP_403_FORBIDDEN,
     HTTP_404_NOT_FOUND,
+    HTTP_429_TOO_MANY_REQUESTS,
 )
 from rest_framework.test import APIClient
 
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from apps.categories.models import Category
 from apps.events.models import Event
 from apps.venues.models import Venue
 
+from .caches import free_seats_key, get_free_seats
 from .models import Registration, Ticket
 
 
+TEST_CACHES = {
+    "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
+}
+
+
+@override_settings(CACHES=TEST_CACHES)
 class BaseRegistrationTestCase(TestCase):
     def setUp(self) -> None:
+        cache.clear()
         user_model = get_user_model()
         self.organizer = user_model.objects.create(
             email="organizer@example.com",
@@ -147,3 +157,42 @@ class RegistrationApiTests(BaseRegistrationTestCase):
         self.assertEqual(response.status_code, HTTP_200_OK)
         registration.refresh_from_db()
         self.assertEqual(registration.status, Registration.Status.ATTENDED)
+
+
+class FreeSeatsCacheTests(BaseRegistrationTestCase):
+    url = "/api/registrations/"
+
+    def client_for(self, user) -> APIClient:
+        client = APIClient()
+        client.force_authenticate(user=user)
+        return client
+
+    def test_free_seats_are_cached(self) -> None:
+        self.assertEqual(get_free_seats(self.event), 1)
+        self.assertEqual(cache.get(free_seats_key(self.event.id)), 1)
+
+    def test_free_seats_endpoint(self) -> None:
+        response = APIClient().get(f"{self.url}free-seats/", {"event": self.event.id})
+
+        self.assertEqual(response.status_code, HTTP_200_OK)
+        self.assertEqual(response.data["free_seats"], 1)
+
+    def test_registration_and_cancel_reset_cache(self) -> None:
+        get_free_seats(self.event)
+        client = self.client_for(self.user)
+
+        response = client.post(self.url, {"event": self.event.id}, format="json")
+        self.assertIsNone(cache.get(free_seats_key(self.event.id)))
+        self.assertEqual(get_free_seats(self.event), 0)
+
+        client.post(f"{self.url}{response.data['id']}/cancel/")
+        self.assertIsNone(cache.get(free_seats_key(self.event.id)))
+        self.assertEqual(get_free_seats(self.event), 1)
+
+    def test_registration_is_throttled(self) -> None:
+        client = self.client_for(self.user)
+        for _ in range(5):
+            client.post(self.url, {"event": self.event.id}, format="json")
+
+        response = client.post(self.url, {"event": self.event.id}, format="json")
+        self.assertEqual(response.status_code, HTTP_429_TOO_MANY_REQUESTS)

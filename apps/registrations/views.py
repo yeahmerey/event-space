@@ -1,6 +1,12 @@
+from typing import Any
+
 from rest_framework import mixins
 from rest_framework.decorators import action
-from rest_framework.permissions import BasePermission, IsAuthenticated
+from rest_framework.permissions import (
+    AllowAny,
+    BasePermission,
+    IsAuthenticated,
+)
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.serializers import BaseSerializer
@@ -10,7 +16,10 @@ from rest_framework.viewsets import GenericViewSet, ModelViewSet
 from django.db import transaction
 from django.db.models import Q, QuerySet
 from django.shortcuts import get_object_or_404
+from django.utils.decorators import method_decorator
 
+from apps.abstracts.decorators import throttle
+from apps.registrations.caches import get_free_seats, reset_free_seats
 from apps.registrations.models import Registration, Ticket
 from apps.registrations.permissions import (
     IsEventOrganizer,
@@ -18,6 +27,7 @@ from apps.registrations.permissions import (
 )
 from apps.registrations.serializers import (
     CheckInSerializer,
+    FreeSeatsQuerySerializer,
     RegistrationSerializer,
     RegistrationStatusSerializer,
     TicketSerializer,
@@ -26,6 +36,8 @@ from apps.registrations.serializers import (
 ID_REGEX = r"\d+"
 ONLY_ACTIVE_ERROR = "Only an active registration can be cancelled."
 TICKET_NOT_VALID_ERROR = "This ticket is not valid (already used or void)."
+REGISTRATION_RATE = "5/m"
+CHECK_IN_RATE = "30/m"
 
 
 class RegistrationViewSet(ModelViewSet):
@@ -44,13 +56,23 @@ class RegistrationViewSet(ModelViewSet):
             return RegistrationStatusSerializer
         return RegistrationSerializer
 
+    @method_decorator(throttle(rate=REGISTRATION_RATE, key="user"))
+    def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        return super().create(request, *args, **kwargs)
+
     def perform_create(self, serializer: BaseSerializer) -> None:
-        serializer.save(user=self.request.user)
+        registration = serializer.save(user=self.request.user)
+        reset_free_seats(registration.event_id)
+
+    def perform_update(self, serializer: BaseSerializer) -> None:
+        registration = serializer.save()
+        reset_free_seats(registration.event_id)
 
     def perform_destroy(self, instance: Registration) -> None:
         with transaction.atomic():
             Ticket.objects.filter(registration=instance).delete()
             instance.delete()
+        reset_free_seats(instance.event_id)
 
     @action(detail=False, methods=["get"])
     def my(self, request: Request) -> Response:
@@ -71,8 +93,28 @@ class RegistrationViewSet(ModelViewSet):
                 status=Ticket.Status.VOID
             )
 
+        reset_free_seats(registration.event_id)
+
         registration.refresh_from_db()
         return Response(self.get_serializer(registration).data)
+
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path="free-seats",
+        permission_classes=[AllowAny],
+    )
+    def free_seats(self, request: Request) -> Response:
+        serializer = FreeSeatsQuerySerializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+        event = serializer.validated_data["event"]
+        return Response(
+            {
+                "event": event.id,
+                "capacity": event.capacity,
+                "free_seats": get_free_seats(event),
+            }
+        )
 
 
 class TicketViewSet(
@@ -105,6 +147,7 @@ class TicketViewSet(
         return TicketSerializer
 
     @action(detail=False, methods=["post"], url_path="check-in")
+    @method_decorator(throttle(rate=CHECK_IN_RATE, key="user_or_ip"))
     def check_in(self, request: Request) -> Response:
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
