@@ -11,7 +11,7 @@ from django.utils import timezone
 from django.core.cache import cache
 from django.utils.decorators import method_decorator
 from apps.abstracts.decorators import throttle
-
+from apps.venues.tasks import notify_organizers_venue_deactivated
 class VenueViewSet(ModelViewSet):
     """
     A viewset for viewing and editing venue instances.
@@ -71,7 +71,7 @@ class VenueViewSet(ModelViewSet):
         venue.is_active = False
         venue.save(update_fields=["is_active"])
         self.invalidate_venues_cache()  # Invalidate the cache after deactivating a venue
-
+        notify_organizers_venue_deactivated.delay(venue.id)
         return Response(
             {"detail": f"Venue '{venue.name}' has been deactivated."},
             status=status.HTTP_200_OK,
