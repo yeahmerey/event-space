@@ -36,6 +36,8 @@ urlpatterns = [
     path('api/categories/', include('apps.categories.urls')),
     path('api/venues/', include('apps.venues.urls')),
     path('api/registrations/', include('apps.registrations.urls')),
+    path('api/auths/', include('apps.auths.urls')),
+    path('events/', include('apps.events.urls')),
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)    

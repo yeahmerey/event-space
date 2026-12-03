@@ -1,4 +1,4 @@
-from pathlib import Path
+# from pathlib import Path
 
 import os
 
@@ -31,7 +31,7 @@ DJANGO_AND_THIRD_PARTY_APPS = [
 ]
 
 PROJECT_APPS = [
-    'apps.auths',
+    'apps.auths.apps.AuthsConfig',
     'apps.categories', 
     'apps.venues',
     'apps.registrations',
@@ -51,7 +51,6 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
-# ROOT_URLCONF = 'settings.urls'
 
 TEMPLATES = [
     {
@@ -78,18 +77,6 @@ CACHES = {
     },
 }
 
-# WSGI_APPLICATION = 'settings.wsgi.application'
-
-
-# Database
-# https://docs.djangoproject.com/en/6.1/ref/settings/#databases
-
-# DATABASES = {
-#     'default': {
-#         'ENGINE': 'django.db.backends.sqlite3',
-#         'NAME': BASE_DIR / 'db.sqlite3',
-#     }
-# }
 
 
 # Password validation
