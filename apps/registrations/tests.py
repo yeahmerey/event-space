@@ -1,4 +1,5 @@
 from datetime import timedelta
+from unittest.mock import patch
 
 from rest_framework.status import (
     HTTP_200_OK,
@@ -10,6 +11,7 @@ from rest_framework.status import (
 from rest_framework.test import APIClient
 
 from django.contrib.auth import get_user_model
+from django.core import mail
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.test import TestCase, override_settings
@@ -21,6 +23,7 @@ from apps.venues.models import Venue
 
 from .caches import free_seats_key, get_free_seats
 from .models import Registration, Ticket
+from .tasks import send_cancellation_email, send_event_reminders, send_ticket_email
 
 
 TEST_CACHES = {
@@ -32,6 +35,10 @@ TEST_CACHES = {
 class BaseRegistrationTestCase(TestCase):
     def setUp(self) -> None:
         cache.clear()
+        for task in ("send_ticket_email", "send_cancellation_email"):
+            patcher = patch(f"apps.registrations.views.{task}.delay")
+            setattr(self, f"{task}_delay", patcher.start())
+            self.addCleanup(patcher.stop)
         user_model = get_user_model()
         self.organizer = user_model.objects.create(
             email="organizer@example.com",
@@ -196,3 +203,50 @@ class FreeSeatsCacheTests(BaseRegistrationTestCase):
 
         response = client.post(self.url, {"event": self.event.id}, format="json")
         self.assertEqual(response.status_code, HTTP_429_TOO_MANY_REQUESTS)
+
+
+class RegistrationTaskTests(BaseRegistrationTestCase):
+    def test_ticket_email_is_queued_after_registration(self) -> None:
+        client = APIClient()
+        client.force_authenticate(user=self.user)
+        response = client.post("/api/registrations/", {"event": self.event.id}, format="json")
+
+        self.send_ticket_email_delay.assert_called_once_with(response.data["id"])
+
+    def test_cancellation_email_is_queued_after_cancel(self) -> None:
+        registration = Registration.objects.create(user=self.user, event=self.event)
+        client = APIClient()
+        client.force_authenticate(user=self.user)
+        client.post(f"/api/registrations/{registration.id}/cancel/")
+
+        self.send_cancellation_email_delay.assert_called_once_with(registration.id)
+
+    def test_ticket_email_contains_code(self) -> None:
+        registration = Registration.objects.create(user=self.user, event=self.event)
+        send_ticket_email(registration.id)
+
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, [self.user.email])
+        self.assertIn(registration.ticket.code, mail.outbox[0].body)
+
+    def test_cancellation_email(self) -> None:
+        registration = Registration.objects.create(user=self.user, event=self.event)
+        send_cancellation_email(registration.id)
+
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("cancelled", mail.outbox[0].subject)
+
+    def test_reminders_only_for_tomorrow_active(self) -> None:
+        Event.objects.filter(pk=self.event.pk).update(
+            starts_at=timezone.now() + timedelta(days=1)
+        )
+        Registration.objects.create(user=self.user, event=self.event)
+        Registration.objects.create(
+            user=self.other_user,
+            event=self.event,
+            status=Registration.Status.CANCELLED,
+        )
+        send_event_reminders()
+
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, [self.user.email])

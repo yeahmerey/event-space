@@ -32,6 +32,7 @@ from apps.registrations.serializers import (
     RegistrationStatusSerializer,
     TicketSerializer,
 )
+from apps.registrations.tasks import send_cancellation_email, send_ticket_email
 
 ID_REGEX = r"\d+"
 ONLY_ACTIVE_ERROR = "Only an active registration can be cancelled."
@@ -63,6 +64,7 @@ class RegistrationViewSet(ModelViewSet):
     def perform_create(self, serializer: BaseSerializer) -> None:
         registration = serializer.save(user=self.request.user)
         reset_free_seats(registration.event_id)
+        send_ticket_email.delay(registration.id)
 
     def perform_update(self, serializer: BaseSerializer) -> None:
         registration = serializer.save()
@@ -94,6 +96,7 @@ class RegistrationViewSet(ModelViewSet):
             )
 
         reset_free_seats(registration.event_id)
+        send_cancellation_email.delay(registration.id)
 
         registration.refresh_from_db()
         return Response(self.get_serializer(registration).data)

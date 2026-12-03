@@ -24,4 +24,8 @@ app.conf.beat_schedule = {
         "task": "apps.venues.tasks.generate_venue_occupancy_report",
         "schedule": crontab(hour=9, minute=0),
     },
+    "send-event-reminders-every-day": {
+        "task": "apps.registrations.tasks.send_event_reminders",
+        "schedule": crontab(hour=10, minute=0),
+    },
 }
