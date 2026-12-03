@@ -1,0 +1,278 @@
+from datetime import timedelta
+from unittest.mock import patch
+
+from rest_framework.status import (
+    HTTP_200_OK,
+    HTTP_201_CREATED,
+    HTTP_204_NO_CONTENT,
+    HTTP_400_BAD_REQUEST,
+    HTTP_403_FORBIDDEN,
+    HTTP_429_TOO_MANY_REQUESTS,
+)
+from rest_framework.test import APIClient
+
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from django.core.exceptions import ValidationError
+from django.test import TestCase, override_settings
+from django.utils import timezone, translation
+
+from apps.categories.models import Category
+from apps.events.models import Event
+from apps.registrations.models import Registration
+from apps.venues.models import Venue
+
+from .caches import average_rating_key, get_average_rating
+from .models import Review, ReviewReply
+
+
+TEST_CACHES = {
+    "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
+}
+
+
+@override_settings(CACHES=TEST_CACHES)
+class BaseReviewTestCase(TestCase):
+    url = "/api/reviews/"
+
+    def setUp(self) -> None:
+        cache.clear()
+        for task in ("notify_organizer_new_review", "notify_author_new_reply"):
+            patcher = patch(f"apps.reviews.views.{task}.delay")
+            setattr(self, f"{task}_delay", patcher.start())
+            self.addCleanup(patcher.stop)
+
+        user_model = get_user_model()
+        self.organizer = user_model.objects.create(
+            email="organizer@example.com", first_name="Test", last_name="Organizer",
+        )
+        self.user = user_model.objects.create(
+            email="user@example.com", first_name="Test", last_name="User",
+        )
+        self.other_user = user_model.objects.create(
+            email="other@example.com", first_name="Other", last_name="User",
+        )
+
+        category = Category.objects.create(name="Technology")
+        venue = Venue.objects.create(
+            name="KBTU Hall", address="Tole Bi 59", city="Almaty", capacity=100,
+        )
+        self.event = Event.objects.create(
+            title="AI Conference",
+            description="Conference",
+            organizer=self.organizer,
+            category=category,
+            venue=venue,
+            starts_at=timezone.now() - timedelta(days=1),
+            capacity=100,
+            status=Event.Status.COMPLETED,
+        )
+        Registration.objects.create(
+            user=self.user, event=self.event, status=Registration.Status.ATTENDED,
+        )
+
+    def client_for(self, user) -> APIClient:
+        client = APIClient()
+        client.force_authenticate(user=user)
+        return client
+
+    def completed_event_attended_by_user(self) -> Event:
+        event = Event.objects.create(
+            title="Event",
+            description="D",
+            organizer=self.organizer,
+            category=self.event.category,
+            venue=self.event.venue,
+            starts_at=timezone.now() - timedelta(days=1),
+            capacity=100,
+            status=Event.Status.COMPLETED,
+        )
+        Registration.objects.create(
+            user=self.user, event=event, status=Registration.Status.ATTENDED,
+        )
+        return event
+
+
+class ReviewCRUDTests(BaseReviewTestCase):
+    def test_attended_user_can_create_review(self) -> None:
+        response = self.client_for(self.user).post(
+            self.url,
+            {"event": self.event.id, "rating": 5, "comment": "Great!"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, HTTP_201_CREATED)
+        self.assertEqual(Review.objects.count(), 1)
+
+    def test_user_who_did_not_attend_cannot_create_review(self) -> None:
+        response = self.client_for(self.other_user).post(
+            self.url,
+            {"event": self.event.id, "rating": 4, "comment": "Nice"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, HTTP_400_BAD_REQUEST)
+
+    def test_cannot_review_incomplete_event(self) -> None:
+        self.event.status = Event.Status.PUBLISHED
+        self.event.save()
+        response = self.client_for(self.user).post(
+            self.url,
+            {"event": self.event.id, "rating": 3, "comment": "Ok"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, HTTP_400_BAD_REQUEST)
+
+    def test_anyone_can_list_reviews(self) -> None:
+        Review.objects.create(user=self.user, event=self.event, rating=5, comment="Great!")
+        response = APIClient().get(self.url)
+        self.assertEqual(response.status_code, HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
+
+    def test_only_author_can_update_review(self) -> None:
+        review = Review.objects.create(
+            user=self.user, event=self.event, rating=5, comment="Great!"
+        )
+
+        response = self.client_for(self.other_user).patch(
+            f"{self.url}{review.id}/", {"rating": 1}, format="json",
+        )
+        self.assertEqual(response.status_code, HTTP_403_FORBIDDEN)
+
+        response = self.client_for(self.user).patch(
+            f"{self.url}{review.id}/", {"rating": 1}, format="json",
+        )
+        self.assertEqual(response.status_code, HTTP_200_OK)
+
+    def test_only_author_can_delete_review(self) -> None:
+        review = Review.objects.create(
+            user=self.user, event=self.event, rating=5, comment="Great!"
+        )
+
+        response = self.client_for(self.other_user).delete(f"{self.url}{review.id}/")
+        self.assertEqual(response.status_code, HTTP_403_FORBIDDEN)
+
+        response = self.client_for(self.user).delete(f"{self.url}{review.id}/")
+        self.assertEqual(response.status_code, HTTP_204_NO_CONTENT)
+
+    def test_my_action_returns_only_own_reviews(self) -> None:
+        Review.objects.create(user=self.user, event=self.event, rating=5, comment="Great!")
+        response = self.client_for(self.user).get(f"{self.url}my/")
+        self.assertEqual(response.status_code, HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
+
+
+class ReviewRatingTests(BaseReviewTestCase):
+    def test_rating_endpoint_requires_event_param(self) -> None:
+        response = APIClient().get(f"{self.url}rating/")
+        self.assertEqual(response.status_code, HTTP_400_BAD_REQUEST)
+
+    def test_rating_endpoint_returns_average(self) -> None:
+        Review.objects.create(user=self.user, event=self.event, rating=4, comment="Good")
+        response = APIClient().get(f"{self.url}rating/", {"event": self.event.id})
+        self.assertEqual(response.status_code, HTTP_200_OK)
+        self.assertEqual(response.data["average_rating"], 4.0)
+
+    def test_average_rating_is_cached(self) -> None:
+        Review.objects.create(user=self.user, event=self.event, rating=4, comment="Good")
+        get_average_rating(self.event.id)
+        self.assertIsNotNone(cache.get(average_rating_key(self.event.id)))
+
+    def test_cache_resets_after_new_review(self) -> None:
+        get_average_rating(self.event.id)
+        self.client_for(self.user).post(
+            self.url,
+            {"event": self.event.id, "rating": 5, "comment": "Great!"},
+            format="json",
+        )
+        self.assertIsNone(cache.get(average_rating_key(self.event.id)))
+
+
+class ReviewReplyTests(BaseReviewTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.review = Review.objects.create(
+            user=self.user, event=self.event, rating=5, comment="Great!"
+        )
+
+    def test_organizer_can_reply(self) -> None:
+        response = self.client_for(self.organizer).post(
+            f"{self.url}replies/",
+            {"review": self.review.id, "content": "Thanks!"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, HTTP_201_CREATED)
+
+    def test_non_organizer_cannot_reply(self) -> None:
+        # На create ещё нет объекта, поэтому has_object_permission не
+        # вызывается — проверку "только организатор" делает model.clean(),
+        # и сериализатор превращает её в 400, а не в 403.
+        response = self.client_for(self.other_user).post(
+            f"{self.url}replies/",
+            {"review": self.review.id, "content": "Thanks!"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, HTTP_400_BAD_REQUEST)
+
+    def test_non_organizer_cannot_update_existing_reply(self) -> None:
+        reply = ReviewReply.objects.create(
+            review=self.review, author=self.organizer, content="Thanks!"
+        )
+        response = self.client_for(self.other_user).patch(
+            f"{self.url}replies/{reply.id}/", {"content": "Hacked"}, format="json",
+        )
+        self.assertEqual(response.status_code, HTTP_403_FORBIDDEN)
+
+
+class ReviewThrottleTests(BaseReviewTestCase):
+    def test_review_creation_is_throttled(self) -> None:
+        client = self.client_for(self.user)
+        events = [self.event] + [self.completed_event_attended_by_user() for _ in range(4)]
+
+        for event in events:
+            client.post(
+                self.url,
+                {"event": event.id, "rating": 5, "comment": "Great!"},
+                format="json",
+            )
+
+        extra_event = self.completed_event_attended_by_user()
+        response = client.post(
+            self.url,
+            {"event": extra_event.id, "rating": 5, "comment": "Great!"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, HTTP_429_TOO_MANY_REQUESTS)
+
+
+class ReviewTaskTests(BaseReviewTestCase):
+    def test_review_creation_queues_organizer_notification(self) -> None:
+        client = self.client_for(self.user)
+        response = client.post(
+            self.url,
+            {"event": self.event.id, "rating": 5, "comment": "Great!"},
+            format="json",
+        )
+        self.notify_organizer_new_review_delay.assert_called_once_with(response.data["id"])
+
+    def test_reply_creation_queues_author_notification(self) -> None:
+        review = Review.objects.create(
+            user=self.user, event=self.event, rating=5, comment="Great!"
+        )
+        client = self.client_for(self.organizer)
+        response = client.post(
+            f"{self.url}replies/",
+            {"review": review.id, "content": "Thanks!"},
+            format="json",
+        )
+        self.notify_author_new_reply_delay.assert_called_once_with(response.data["id"])
+
+
+class ReviewTranslationTests(BaseReviewTestCase):
+    def test_validation_error_is_translated(self) -> None:
+        self.event.status = Event.Status.PUBLISHED
+        self.event.save()
+        review = Review(user=self.user, event=self.event, rating=5, comment="Great!")
+
+        with translation.override("ru"):
+            with self.assertRaises(ValidationError) as error:
+                review.full_clean()
+            self.assertIn("Нельзя", str(error.exception))
