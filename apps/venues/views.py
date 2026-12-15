@@ -90,7 +90,7 @@ class VenueViewSet(ModelViewSet):
                     ),
                 )
             )
-        return queryset
+        return queryset.order_by("id")
 
     @action(detail=True, methods=["get"])
     def events(self, request, pk=None):
@@ -142,10 +142,14 @@ class VenueViewSet(ModelViewSet):
         capacity = self.request.query_params.get(
             "min_capacity", ""
         )
-
+        page = self.request.query_params.get("page", "1")
+        page_size = self.request.query_params.get(
+            "page_size", "10"
+        )
         return (
-            f"{self.CACHE_KEY_PREFIX}:{user_type}:"
+            f"{self.CACHE_KEY_PREFIX}:v2:{user_type}:"
             f"{city or 'all'}:{search}:{capacity}"
+            f"{page}:{page_size}"
         )
 
     def list(self, request, *args, **kwargs):
@@ -156,11 +160,23 @@ class VenueViewSet(ModelViewSet):
             return Response(cached_data)
 
         queryset = self.filter_queryset(self.get_queryset())
-        serializer = self.get_serializer(queryset, many=True)
 
-        cache.set(cache_key, serializer.data, self.CACHE_TIMEOUT)
+        page = self.paginate_queryset(queryset)
+
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            response = self.get_paginated_response(serializer.data)
+        else: 
+            serializer = self.get_serializer(queryset, many=True)
+            response = Response(serializer.data)
+
+        cache.set(
+            cache_key,
+            response.data,
+            self.CACHE_TIMEOUT,
+        )
         
-        return Response(serializer.data)
+        return response
 
     def invalidate_venues_cache(self):
         cache.delete_pattern(f"{self.CACHE_KEY_PREFIX}:*")

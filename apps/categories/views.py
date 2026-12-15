@@ -56,7 +56,7 @@ class CategoryViewSet(ModelViewSet):
                     ),
                 )
             )
-        return queryset
+        return queryset.order_by("id")
     
     # Override the list method to return all categories.
     @action(detail=True, methods=["get"])
@@ -92,22 +92,34 @@ class CategoryViewSet(ModelViewSet):
 
     def list(self, request, *args, **kwargs):
         search = request.query_params.get("search", "")
-        cache_key = f"{self.CACHE_KEY}:{search}"
+        page = request.query_params.get("page", "1")
+        page_size = request.query_params.get("page_size", "10")
+        cache_key = (
+            f"{self.CACHE_KEY}:v2:{search}"
+            f"{page}:{page_size}"
+        )
         cached_data = cache.get(cache_key)
 
         if cached_data is not None:
             return Response(cached_data)
 
         queryset = self.filter_queryset(self.get_queryset())
-        serializer = self.get_serializer(queryset, many=True)
+        page = self.paginate_queryset(queryset)
+
+        if page is not None: 
+            serializer = self.get_serializer(page, many=True)
+            response = self.get_paginated_response(serializer.data)
+        else: 
+            serializer = self.get_serializer(queryset, many=True)
+            response = Response(serializer.data)
 
         cache.set(
             cache_key, 
-            serializer.data, 
-            self.CACHE_TIMEOUT
+            response.data, 
+            self.CACHE_TIMEOUT, 
         )
 
-        return Response(serializer.data)
+        return response
 
     def perform_create(self, serializer):
         serializer.save()
