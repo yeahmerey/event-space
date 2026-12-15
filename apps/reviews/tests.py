@@ -316,3 +316,47 @@ class ReviewTranslationTests(BaseReviewTestCase):
             with self.assertRaises(ValidationError) as error:
                 review.full_clean()
             self.assertIn("Нельзя", str(error.exception))
+
+
+class ReviewFilterTests(BaseReviewTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.review = self.create_review(rating=4)
+
+    def test_filters_return_matching_reviews(self) -> None:
+        for params, expected in (
+            ({"rating": 4}, 1),
+            ({"rating": 1}, 0),
+            ({"user": self.user.id}, 1),
+            ({"user": self.other_user.id}, 0),
+            ({"event": self.event.id}, 1),
+        ):
+            with self.subTest(params=params):
+                response = APIClient().get(self.url, params)
+                self.assertEqual(response.status_code, HTTP_200_OK)
+                self.assertEqual(len(self.rows(response)), expected)
+
+    def test_wrong_filter_value_returns_400(self) -> None:
+        client = self.client_for(self.organizer)
+        for path in (
+            "?event=abc",
+            "?user=abc",
+            "?rating=abc",
+            "?event=99999999999999999999",
+            "rating/?event=abc",
+            "replies/?review=abc",
+        ):
+            with self.subTest(path=path):
+                response = client.get(f"{self.url}{path}")
+                self.assertEqual(response.status_code, HTTP_400_BAD_REQUEST)
+
+    def test_event_of_review_cannot_be_changed(self) -> None:
+        other_event = self.completed_event_attended_by_user()
+        self.client_for(self.user).patch(
+            f"{self.url}{self.review.id}/",
+            {"event": other_event.id, "rating": 2},
+            format="json",
+        )
+        self.review.refresh_from_db()
+        self.assertEqual(self.review.rating, 2)
+        self.assertEqual(self.review.event_id, self.event.id)
