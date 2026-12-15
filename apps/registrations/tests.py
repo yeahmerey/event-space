@@ -176,8 +176,10 @@ class FreeSeatsCacheTests(BaseRegistrationTestCase):
         return client
 
     def test_free_seats_are_cached(self) -> None:
-        self.assertEqual(get_free_seats(self.event), 1)
-        self.assertEqual(cache.get(free_seats_key(self.event.id)), 1)
+        self.assertEqual(get_free_seats(self.event.id)["free_seats"], 1)
+        self.assertEqual(
+            cache.get(free_seats_key(self.event.id))["free_seats"], 1
+        )
 
     def test_free_seats_endpoint(self) -> None:
         response = APIClient().get(f"{self.url}free-seats/", {"event": self.event.id})
@@ -186,16 +188,16 @@ class FreeSeatsCacheTests(BaseRegistrationTestCase):
         self.assertEqual(response.data["free_seats"], 1)
 
     def test_registration_and_cancel_reset_cache(self) -> None:
-        get_free_seats(self.event)
+        get_free_seats(self.event.id)
         client = self.client_for(self.user)
 
         response = client.post(self.url, {"event": self.event.id}, format="json")
         self.assertIsNone(cache.get(free_seats_key(self.event.id)))
-        self.assertEqual(get_free_seats(self.event), 0)
+        self.assertEqual(get_free_seats(self.event.id)["free_seats"], 0)
 
         client.post(f"{self.url}{response.data['id']}/cancel/")
         self.assertIsNone(cache.get(free_seats_key(self.event.id)))
-        self.assertEqual(get_free_seats(self.event), 1)
+        self.assertEqual(get_free_seats(self.event.id)["free_seats"], 1)
 
     def test_registration_is_throttled(self) -> None:
         client = self.client_for(self.user)
@@ -354,3 +356,53 @@ class RegistrationSerializerFilterTests(BaseRegistrationTestCase):
         ticket.refresh_from_db()
         self.assertEqual(ticket.status, Ticket.Status.VOID)
         self.assertNotEqual(ticket.code, "HACKED")
+
+
+class RegistrationQueryTests(BaseRegistrationTestCase):
+    """Nested fields and number of SQL queries."""
+
+    url = "/api/registrations/"
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.event.capacity = 5
+        self.event.save()
+        user_model = get_user_model()
+        for number in range(3):
+            user = user_model.objects.create(email=f"guest{number}@example.com")
+            Registration.objects.create(user=user, event=self.event)
+        self.staff = user_model.objects.create(
+            email="staff@example.com", is_staff=True
+        )
+        self.client = APIClient()
+        self.client.force_authenticate(user=self.staff)
+
+    def test_list_has_nested_event(self) -> None:
+        response = self.client.get(self.url)
+
+        event = response.data["results"][0]["event"]
+        self.assertEqual(event["title"], self.event.title)
+        self.assertEqual(event["venue"], "KBTU Hall")
+
+    def test_list_queries_do_not_grow(self) -> None:
+        with self.assertNumQueries(2):
+            self.client.get(self.url)
+
+    def test_tickets_list_queries_do_not_grow(self) -> None:
+        with self.assertNumQueries(2):
+            self.client.get(f"{self.url}tickets/")
+
+    def test_free_seats_is_one_query_then_cached(self) -> None:
+        with self.assertNumQueries(1):
+            response = self.client.get(
+                f"{self.url}free-seats/", {"event": self.event.id}
+            )
+        self.assertEqual(response.data["free_seats"], 2)
+        with self.assertNumQueries(0):
+            self.client.get(f"{self.url}free-seats/", {"event": self.event.id})
+
+    def test_free_seats_unknown_event_is_404(self) -> None:
+        response = self.client.get(
+            f"{self.url}free-seats/", {"event": self.event.id + 100}
+        )
+        self.assertEqual(response.status_code, HTTP_404_NOT_FOUND)

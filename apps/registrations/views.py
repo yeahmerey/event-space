@@ -2,6 +2,7 @@ from typing import Any
 
 from rest_framework import mixins
 from rest_framework.decorators import action
+from rest_framework.exceptions import NotFound
 from rest_framework.permissions import (
     AllowAny,
     BasePermission,
@@ -46,6 +47,7 @@ TICKET_NOT_VALID_ERROR = _("This ticket is not valid (already used or void).")
 REGISTRATION_RATE = "5/m"
 CHECK_IN_RATE = "30/m"
 LIST_ACTIONS = ("list", "my")
+EVENT_NOT_FOUND_ERROR = _("Published event not found.")
 
 
 class RegistrationViewSet(ModelViewSet):
@@ -54,7 +56,9 @@ class RegistrationViewSet(ModelViewSet):
     lookup_value_regex = ID_REGEX
 
     def get_queryset(self) -> QuerySet[Registration]:
-        queryset = Registration.objects.select_related("user", "event", "ticket")
+        queryset = Registration.objects.select_related(
+            "user", "event__venue", "ticket"
+        )
         if self.action in LIST_ACTIONS:
             queryset = self.filter_queryset_by_params(queryset)
         if self.request.user.is_staff:
@@ -139,14 +143,11 @@ class RegistrationViewSet(ModelViewSet):
     def free_seats(self, request: Request) -> Response:
         serializer = FreeSeatsQuerySerializer(data=request.query_params)
         serializer.is_valid(raise_exception=True)
-        event = serializer.validated_data["event"]
-        return Response(
-            {
-                "event": event.id,
-                "capacity": event.capacity,
-                "free_seats": get_free_seats(event),
-            }
-        )
+        event_id = serializer.validated_data["event"]
+        seats = get_free_seats(event_id)
+        if seats is None:
+            raise NotFound(EVENT_NOT_FOUND_ERROR)
+        return Response({"event": event_id, **seats})
 
 
 class TicketViewSet(

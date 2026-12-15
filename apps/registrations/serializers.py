@@ -49,8 +49,21 @@ class RegistrationTicketSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class RegistrationEventSerializer(serializers.ModelSerializer):
+    """Short event inside a registration."""
+
+    venue = serializers.CharField(source="venue.name", read_only=True)
+
+    class Meta:
+        model = Event
+        fields = ["id", "title", "starts_at", "venue"]
+        read_only_fields = fields
+
+
 class RegistrationListSerializer(serializers.ModelSerializer):
     """GET registrations: short data for lists."""
+
+    event = RegistrationEventSerializer(read_only=True)
 
     class Meta:
         model = Registration
@@ -62,6 +75,7 @@ class RegistrationDetailSerializer(serializers.ModelSerializer):
     """GET one registration: full data with the ticket."""
 
     user = serializers.EmailField(source="user.email", read_only=True)
+    event = RegistrationEventSerializer(read_only=True)
     ticket = RegistrationTicketSerializer(read_only=True)
 
     class Meta:
@@ -126,6 +140,4 @@ class CheckInSerializer(serializers.Serializer):
 
 
 class FreeSeatsQuerySerializer(serializers.Serializer):
-    event = serializers.PrimaryKeyRelatedField(
-        queryset=Event.objects.filter(status=Event.Status.PUBLISHED)
-    )
+    event = serializers.IntegerField(min_value=1)
