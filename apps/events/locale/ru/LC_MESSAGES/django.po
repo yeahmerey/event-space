@@ -93,3 +93,18 @@ msgstr "Данные события изменились"
 
 msgid "%(title)s now starts at %(time)s at %(venue)s."
 msgstr "Событие %(title)s начнётся %(time)s на площадке %(venue)s."
+
+msgid "events"
+msgstr "события"
+
+msgid "event image"
+msgstr "изображение события"
+
+msgid "event images"
+msgstr "изображения событий"
+
+msgid "event schedule"
+msgstr "расписание события"
+
+msgid "event schedules"
+msgstr "расписания событий"

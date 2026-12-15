@@ -93,3 +93,18 @@ msgstr "Іс-шара туралы мәлімет өзгерді"
 
 msgid "%(title)s now starts at %(time)s at %(venue)s."
 msgstr "%(title)s іс-шарасы %(time)s уақытында %(venue)s орнында басталады."
+
+msgid "events"
+msgstr "іс-шаралар"
+
+msgid "event image"
+msgstr "іс-шара суреті"
+
+msgid "event images"
+msgstr "іс-шара суреттері"
+
+msgid "event schedule"
+msgstr "іс-шара кестесі"
+
+msgid "event schedules"
+msgstr "іс-шара кестелері"
