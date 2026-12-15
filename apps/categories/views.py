@@ -19,7 +19,7 @@ from django.utils.decorators import method_decorator
 from apps.categories.tasks import notify_organizers_new_category
 from django.utils.translation import gettext as _
 
-from django.db.models import QuerySet
+from django.db.models import QuerySet, Count, Q
 
 class CategoryViewSet(ModelViewSet):
     queryset = Category.objects.all()
@@ -46,6 +46,16 @@ class CategoryViewSet(ModelViewSet):
         search = self.request.query_params.get("search")
         if search: 
             queryset = queryset.filter(name__icontains=search)
+
+        if self.action in ("list", "retrieve"): 
+            queryset = queryset.annotate(
+                events_count=Count(
+                    "events", 
+                    filter=Q(
+                        events__status=Event.Status.PUBLISHED
+                    ),
+                )
+            )
         return queryset
     
     # Override the list method to return all categories.
@@ -55,7 +65,7 @@ class CategoryViewSet(ModelViewSet):
 
         events = category.events.filter(
             status=Event.Status.PUBLISHED
-        )
+        ).select_related("venue").order_by("starts_at")
 
         serializer = CategoryEventSerializer(
             events,

@@ -1,5 +1,5 @@
 from rest_framework.viewsets import ModelViewSet
-from django.db.models import Q, QuerySet, ProtectedError
+from django.db.models import Q, QuerySet, ProtectedError, Count
  
 from rest_framework.exceptions import ValidationError
 from apps.venues.models import Venue
@@ -79,7 +79,17 @@ class VenueViewSet(ModelViewSet):
             queryset = queryset.filter(
                 capacity__gte=min_capacity
             )
-
+        #Count upcoming published events.
+        if self.action in ("list", "retrieve"):
+            queryset = queryset.annotate(
+                upcoming_events_count=Count(
+                    "events", 
+                    filter=Q(
+                        events__status=Event.Status.PUBLISHED, 
+                        events__starts_at__gte=timezone.now(),
+                    ),
+                )
+            )
         return queryset
 
     @action(detail=True, methods=["get"])
