@@ -1,5 +1,7 @@
 from django.contrib import admin
+
 from .models import Review, ReviewReply
+
 
 class ReviewReplyInline(admin.TabularInline):
     model = ReviewReply
@@ -7,6 +9,7 @@ class ReviewReplyInline(admin.TabularInline):
     fields = ("author", "content", "created_at")
     readonly_fields = ("created_at",)
     autocomplete_fields = ("author",)
+
 
 @admin.register(Review)
 class ReviewAdmin(admin.ModelAdmin):
@@ -16,13 +19,14 @@ class ReviewAdmin(admin.ModelAdmin):
     list_filter = ("rating", "created_at")
     readonly_fields = ("created_at", "updated_at")
     autocomplete_fields = ("event", "user")
-    inlines = [ReviewReplyInline]
+    inlines = (ReviewReplyInline,)
+
 
 @admin.register(ReviewReply)
 class ReviewReplyAdmin(admin.ModelAdmin):
     list_display = ("id", "review", "author", "created_at")
-    list_select_related = ("review", "author")
+    list_select_related = ("review__event", "review__user", "author")
     search_fields = ("review__event__title", "author__email", "content")
     list_filter = ("created_at",)
-    readonly_fields = ("created_at", "updated_at")  
+    readonly_fields = ("created_at", "updated_at")
     autocomplete_fields = ("review", "author")

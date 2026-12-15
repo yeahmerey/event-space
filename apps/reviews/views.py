@@ -2,6 +2,7 @@ from typing import Any
 
 from django.db.models import QuerySet
 from django.utils.decorators import method_decorator
+from django.utils.translation import gettext_lazy as _
 from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.request import Request
@@ -11,11 +12,15 @@ from rest_framework.viewsets import ModelViewSet
 from apps.abstracts.decorators import throttle
 from apps.reviews.caches import get_average_rating, reset_average_rating
 from apps.reviews.models import Review, ReviewReply
-from apps.reviews.permissions import IsEventOrganizerForReply, IsReviewAuthorOrReadOnly
+from apps.reviews.permissions import (
+    IsEventOrganizerForReply,
+    IsReviewAuthorOrReadOnly,
+)
 from apps.reviews.serializers import ReviewReplySerializer, ReviewSerializer
-
-from apps.reviews.tasks import notify_organizer_new_review, notify_author_new_reply
-from django.utils.translation import gettext_lazy as _
+from apps.reviews.tasks import (
+    notify_author_new_reply,
+    notify_organizer_new_review,
+)
 
 REVIEW_RATE = "5/m"
 
