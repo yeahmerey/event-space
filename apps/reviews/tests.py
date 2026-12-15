@@ -9,12 +9,14 @@ from django.db import connection
 from django.test import TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone, translation
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.status import (
     HTTP_200_OK,
     HTTP_201_CREATED,
     HTTP_204_NO_CONTENT,
     HTTP_400_BAD_REQUEST,
+    HTTP_401_UNAUTHORIZED,
     HTTP_403_FORBIDDEN,
     HTTP_429_TOO_MANY_REQUESTS,
 )
@@ -27,6 +29,7 @@ from apps.registrations.models import Registration
 from apps.reviews.caches import average_rating_key, get_average_rating
 from apps.reviews.models import Review, ReviewReply
 from apps.reviews.tasks import ask_for_reviews_for_yesterdays_events
+from apps.reviews.views import ReviewViewSet
 from apps.venues.models import Venue
 
 TEST_CACHES = {
@@ -409,3 +412,33 @@ class ReviewOptimizationTests(BaseReviewTestCase):
         self.create_review()
         ask_for_reviews_for_yesterdays_events()
         self.assertEqual(len(mail.outbox), 0)
+
+
+class OneReviewPerPage(PageNumberPagination):
+    page_size = 1
+
+
+class ReviewPaginationTests(BaseReviewTestCase):
+    def test_list_and_my_are_paginated(self) -> None:
+        self.create_review()
+        Review.objects.create(
+            user=self.user,
+            event=self.completed_event_attended_by_user(),
+            rating=4,
+            comment="Good",
+        )
+        client = self.client_for(self.user)
+
+        with patch.object(
+            ReviewViewSet, "pagination_class", OneReviewPerPage
+        ):
+            for url in (self.url, f"{self.url}my/"):
+                with self.subTest(url=url):
+                    response = client.get(url, {"page": 2})
+                    self.assertEqual(response.status_code, HTTP_200_OK)
+                    self.assertEqual(response.data["count"], 2)
+                    self.assertEqual(len(response.data["results"]), 1)
+
+    def test_my_requires_login(self) -> None:
+        response = APIClient().get(f"{self.url}my/")
+        self.assertEqual(response.status_code, HTTP_401_UNAUTHORIZED)
