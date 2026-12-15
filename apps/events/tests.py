@@ -196,3 +196,4 @@ class EventTests(TestCase):
 
         response = client.post(url, payload, format="json")
         self.assertEqual(response.status_code, 429)
+        self.assertEqual(response["Retry-After"], "60")

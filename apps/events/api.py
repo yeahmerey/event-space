@@ -2,13 +2,16 @@ from django.core.cache import cache
 from django.db import transaction
 from django.db.models import ProtectedError, Q, QuerySet
 from django.utils import timezone
+from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
 from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.throttling import UserRateThrottle
+
+
+from apps.abstracts.decorators import throttle
 
 from .cache import public_events_version
 from .models import Event
@@ -23,18 +26,12 @@ from .serializers import (
 )
 
 
-class EventCreationThrottle(UserRateThrottle):
-    scope = "event_creation"
-    rate = "5/min"
-
-
 class EventViewSet(viewsets.ModelViewSet):
     permission_classes = (IsOrganizerOrReadOnly,)
 
-    def get_throttles(self) -> list:
-        if self.action == "create":
-            return [EventCreationThrottle()]
-        return super().get_throttles()
+    @method_decorator(throttle(rate="5/m", key="user"))
+    def create(self, request, *args, **kwargs) -> Response:
+        return super().create(request, *args, **kwargs)
 
     def get_queryset(self) -> QuerySet[Event]:
         published = Q(status=Event.Status.PUBLISHED)
