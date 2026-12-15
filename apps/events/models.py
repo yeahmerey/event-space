@@ -50,6 +50,8 @@ class Event(models.Model):
     updated_at = models.DateTimeField(_("updated at"), auto_now=True)
 
     class Meta:
+        verbose_name = _("event")
+        verbose_name_plural = _("events")
         ordering = ["-starts_at"]
 
     def clean(self) -> None:
@@ -91,6 +93,10 @@ class EventImage(models.Model):
     image = models.ImageField(_("image"), upload_to="events_images/")
     caption = models.CharField(_("caption"), max_length=200, blank=True)
 
+    class Meta:
+        verbose_name = _("event image")
+        verbose_name_plural = _("event images")
+
     def __str__(self) -> str:
         return _("Image for %(event)s") % {"event": self.event.title}
 
@@ -108,6 +114,8 @@ class EventSchedule(models.Model):
     ends_at = models.DateTimeField(_("ends at"))
 
     class Meta:
+        verbose_name = _("event schedule")
+        verbose_name_plural = _("event schedules")
         ordering = ["starts_at"]
 
     def clean(self) -> None:
