@@ -19,6 +19,8 @@ from .serializers import (
     EventListSerializer,
     EventScheduleSerializer,
     EventWriteSerializer,
+    EventImageReadSerializer,
+    EventScheduleReadSerializer,
     validate_model,
 )
 
@@ -70,21 +72,36 @@ class EventViewSet(viewsets.ModelViewSet):
         if self.action not in {"list", "my"}:
             return queryset
 
-        search = self.request.query_params.get("search", "").strip()
-        category = self.request.query_params.get("category", "")
+        params = self.request.query_params
+        search = params.get("search", "").strip()
 
         if search:
             queryset = queryset.filter(title__icontains=search)
 
-        if category:
-            field = serializers.IntegerField(min_value=1, max_value=2**63 - 1)
-            try:
-                category_id = field.run_validation(category)
-            except serializers.ValidationError as exc:
-                raise serializers.ValidationError({"category": exc.detail})
-            queryset = queryset.filter(category_id=category_id)
+        fields = {
+            "category": serializers.IntegerField(min_value=1, max_value=2**63 - 1),
+            "venue": serializers.IntegerField(min_value=1, max_value=2**63 - 1),
+            "status": serializers.ChoiceField(choices=Event.Status.choices),
+            "starts_after": serializers.DateTimeField(),
+            "starts_before": serializers.DateTimeField(),
+        }
+        lookups = {
+            "category": "category_id",
+            "venue": "venue_id",
+            "status": "status",
+            "starts_after": "starts_at__gte",
+            "starts_before": "starts_at__lte",
+        }
 
-        return queryset
+        for name, field in fields.items():
+            if name in params:
+                try:
+                    value = field.run_validation(params[name])
+                except serializers.ValidationError as exc:
+                    raise serializers.ValidationError({name: exc.detail}) from exc
+                queryset = queryset.filter(**{lookups[name]: value})
+
+        return queryset.order_by("-starts_at", "-pk")
 
     def list(self, request, *args, **kwargs) -> Response:
         if request.query_params or self.paginator is not None:
@@ -156,22 +173,45 @@ class EventViewSet(viewsets.ModelViewSet):
 class EventChildViewSet(viewsets.ModelViewSet):
     permission_classes = (IsOrganizerOrReadOnly,)
 
+    def get_serializer_class(self):
+        if self.action in {"list", "retrieve"}:
+            return self.read_serializer_class
+        return super().get_serializer_class()
+
     def get_queryset(self) -> QuerySet:
         queryset = self.serializer_class.Meta.model.objects.select_related(
             "event",
         )
-        published = Q(event__status=Event.Status.PUBLISHED)
+        visible = Q(event__status=Event.Status.PUBLISHED)
 
         if self.request.user.is_authenticated:
-            published |= Q(event__organizer=self.request.user)
+            visible |= Q(event__organizer=self.request.user)
 
-        return queryset.filter(published)
+        return queryset.filter(visible)
+
+    def filter_queryset(self, queryset: QuerySet) -> QuerySet:
+        queryset = super().filter_queryset(queryset)
+
+        if self.action != "list":
+            return queryset
+
+        if "event" in self.request.query_params:
+            field = serializers.IntegerField(min_value=1, max_value=2**63 - 1)
+            try:
+                event_id = field.run_validation(self.request.query_params["event"])
+            except serializers.ValidationError as exc:
+                raise serializers.ValidationError({"event": exc.detail}) from exc
+            queryset = queryset.filter(event_id=event_id)
+
+        return queryset.order_by("pk")
 
 
 class EventImageViewSet(EventChildViewSet):
     serializer_class = EventImageSerializer
+    read_serializer_class = EventImageReadSerializer
     parser_classes = (MultiPartParser, FormParser)
 
 
 class EventScheduleViewSet(EventChildViewSet):
     serializer_class = EventScheduleSerializer
+    read_serializer_class = EventScheduleReadSerializer
