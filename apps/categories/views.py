@@ -3,7 +3,12 @@ from rest_framework.viewsets import ModelViewSet
 from django.core.cache import cache
 from rest_framework import status
 from apps.categories.models import Category
-from apps.categories.serializers import CategorySerializer, CategoryEventSerializer
+from apps.categories.serializers import (
+    CategoryListSerializer,
+    CategoryDetailSerializer, 
+    CategoryEventSerializer, 
+    CategoryWriteSerializer, 
+    )
 from rest_framework.response import Response
 from apps.categories.permissions import IsAdminOrReadOnly
 from apps.events.models import Event
@@ -14,14 +19,35 @@ from django.utils.decorators import method_decorator
 from apps.categories.tasks import notify_organizers_new_category
 from django.utils.translation import gettext as _
 
+from django.db.models import QuerySet
+
 class CategoryViewSet(ModelViewSet):
     queryset = Category.objects.all()
-    serializer_class = CategorySerializer
+    serializer_class = CategoryListSerializer
     permission_classes = [IsAdminOrReadOnly]
 
     CACHE_KEY="categories_list"
     CACHE_TIMEOUT=300
 
+
+    
+    def get_serializer_class(self) -> type: 
+        """Select serializer based on the current action"""
+        if self.action == "retrieve": 
+            return CategoryDetailSerializer
+        
+        if self.action in ("create", "update", "partial_update"):
+            return CategoryWriteSerializer
+
+        return CategoryListSerializer
+
+    def get_queryset(self) -> QuerySet[Category]:
+        queryset = super().get_queryset()
+        search = self.request.query_params.get("search")
+        if search: 
+            queryset = queryset.filter(name__icontains=search)
+        return queryset
+    
     # Override the list method to return all categories.
     @action(detail=True, methods=["get"])
     def events(self, request, pk=None):
@@ -44,7 +70,7 @@ class CategoryViewSet(ModelViewSet):
 
         try: 
             self.perform_destroy(instance)
-            cache.delete(self.CACHE_KEY)
+            cache.delete_pattern(f"{self.CACHE_KEY}*")
         except ProtectedError:
             return Response(
                 {
@@ -55,7 +81,9 @@ class CategoryViewSet(ModelViewSet):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     def list(self, request, *args, **kwargs):
-        cached_data = cache.get(self.CACHE_KEY)
+        search = request.query_params.get("search", "")
+        cache_key = f"{self.CACHE_KEY}:{search}"
+        cached_data = cache.get(cache_key)
 
         if cached_data is not None:
             return Response(cached_data)
@@ -64,7 +92,7 @@ class CategoryViewSet(ModelViewSet):
         serializer = self.get_serializer(queryset, many=True)
 
         cache.set(
-            self.CACHE_KEY, 
+            cache_key, 
             serializer.data, 
             self.CACHE_TIMEOUT
         )
@@ -73,11 +101,11 @@ class CategoryViewSet(ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save()
-        cache.delete(self.CACHE_KEY)
+        cache.delete_pattern(f"{self.CACHE_KEY}*")
 
     def perform_update(self, serializer):
         serializer.save()
-        cache.delete(self.CACHE_KEY)
+        cache.delete_pattern(f"{self.CACHE_KEY}*")
 
     @method_decorator(throttle(rate="10/m", key="user"))
     def create(self, request, *args, **kwargs):
@@ -94,7 +122,7 @@ class CategoryViewSet(ModelViewSet):
     def perform_create(self, serializer):
         category = serializer.save()
         notify_organizers_new_category.delay(category.id)
-        cache.delete(self.CACHE_KEY)
+        cache.delete_pattern(f"{self.CACHE_KEY}*")
     #For protectedError
     # @method_decorator(throttle(rate="10/m", key="user"))
     # def destroy(self, request, *args, **kwargs):

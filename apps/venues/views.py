@@ -1,10 +1,18 @@
 from rest_framework.viewsets import ModelViewSet
-
+from django.db.models import Q, QuerySet, ProtectedError
+ 
+from rest_framework.exceptions import ValidationError
 from apps.venues.models import Venue
 from apps.events.models import Event
-from apps.venues.serializers import VenueSerializer , VenueEventSerializer
+from apps.venues.serializers import (
+    VenueListSerializer,
+    VenueEventSerializer,
+    VenueWriteSerializer, 
+    VenueDetailSerializer, 
+)
 from apps.venues.permissions import IsAdminOrReadOnly
 from rest_framework.decorators import action
+from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework import status
 from django.utils import timezone
@@ -18,12 +26,23 @@ class VenueViewSet(ModelViewSet):
     """
     A viewset for viewing and editing venue instances.
     """
-    serializer_class = VenueSerializer
+    serializer_class = VenueListSerializer
     permission_classes = [IsAdminOrReadOnly]
     CACHE_TIMEOUT = 300
     CACHE_KEY_PREFIX = "venues_list"
 
-    def get_queryset(self):
+
+    def get_serializer_class(self) -> type: 
+        """Return serializer based on the action."""
+        if self.action == "retrieve" :
+            return VenueDetailSerializer
+
+        if self.action in ("create", "update", "partial_update"):
+            return VenueWriteSerializer
+
+        return VenueListSerializer
+
+    def get_queryset(self) -> QuerySet[Venue]:
         user = self.request.user
 
         queryset = Venue.objects.all()
@@ -36,6 +55,30 @@ class VenueViewSet(ModelViewSet):
         city = self.request.query_params.get("city")
         if city:
             queryset = queryset.filter(city__iexact=city)
+
+        #Filter venues by name or address. 
+        search = self.request.query_params.get("search")
+        if search: 
+            queryset = queryset.filter(
+                Q(name__icontains=search) | 
+                Q(address__icontains=search)
+            )
+
+        #Filter venue by minimum capacity. 
+        min_capacity = self.request.query_params.get(
+            "min_capacity"
+        )
+        if min_capacity is not None: 
+            try: 
+                min_capacity = int(min_capacity)
+            except ValueError: 
+                raise ValidationError(
+                    _("Invalid minimum capacity.")
+                )
+
+            queryset = queryset.filter(
+                capacity__gte=min_capacity
+            )
 
         return queryset
 
@@ -84,7 +127,16 @@ class VenueViewSet(ModelViewSet):
         city = self.request.query_params.get("city", "").strip().lower()
 
         user_type = "staff" if user.is_authenticated and user.is_staff else "public"
-        return f"{self.CACHE_KEY_PREFIX}:{user_type}:{city or 'all'}"
+
+        search = self.request.query_params.get("search", "")
+        capacity = self.request.query_params.get(
+            "min_capacity", ""
+        )
+
+        return (
+            f"{self.CACHE_KEY_PREFIX}:{user_type}:"
+            f"{city or 'all'}:{search}:{capacity}"
+        )
 
     def list(self, request, *args, **kwargs):
         cache_key = self.get_cache_key()
@@ -97,7 +149,7 @@ class VenueViewSet(ModelViewSet):
         serializer = self.get_serializer(queryset, many=True)
 
         cache.set(cache_key, serializer.data, self.CACHE_TIMEOUT)
-
+        
         return Response(serializer.data)
 
     def invalidate_venues_cache(self):
@@ -131,8 +183,22 @@ class VenueViewSet(ModelViewSet):
 
 
     @method_decorator(throttle(rate="10/m", key="user"))
-    def destroy(self, request, *args, **kwargs):
-        return super().destroy(request, *args, **kwargs)
+    def destroy(
+        self, request: Request, *args, **kwargs
+    ) -> Response:
+        """Handle deletion of protected venues."""
+        try: 
+            return super().destroy(request, *args, **kwargs)
+        except ProtectedError:
+            return Response(
+                {
+                    "detail" : _(
+                        "Cannot delete venue with existing events."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
 
     # @action(
     #     detail=True,
