@@ -6,12 +6,16 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase, override_settings
 from django.urls import include, path, reverse
 from django.utils import timezone
-from rest_framework.test import APIClient
+from rest_framework.test import APIClient, APIRequestFactory
 
 from apps.categories.models import Category
+from apps.registrations.models import Registration
 from apps.venues.models import Venue
 
 from .models import Event, EventImage, EventSchedule
+from .serializers import EventListSerializer
+from .views import EventViewSet
+
 
 urlpatterns = [
     path("api/", include("apps.events.urls")),
@@ -196,3 +200,31 @@ class EventTests(TestCase):
 
         response = client.post(url, payload, format="json")
         self.assertEqual(response.status_code, 429)
+        self.assertEqual(response["Retry-After"], "60")
+
+    def test_event_list_data_loads_in_one_query(self) -> None:
+        Registration.objects.create(
+            user=self.organizer,
+            event=self.event,
+            status=Registration.Status.ACTIVE,
+        )
+
+        view = EventViewSet()
+        view.action_map = {"get": "list"}
+        view.kwargs = {}
+        request = APIRequestFactory().get(reverse("events-api:event-list"))
+        view.request = view.initialize_request(request)
+
+        with self.assertNumQueries(1):
+            data = EventListSerializer(
+                view.get_queryset(),
+                many=True,
+            ).data
+
+        self.assertEqual(len(data), 1)
+        item = data[0]
+        self.assertEqual(item["category"]["id"], self.category.pk)
+        self.assertEqual(item["venue"]["id"], self.venue.pk)
+        self.assertEqual(item["organizer"]["id"], self.organizer.pk)
+        self.assertEqual(item["registrations_count"], 1)
+        self.assertEqual(item["free_seats"], self.event.capacity - 1)
