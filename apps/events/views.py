@@ -1,103 +1,177 @@
-from django.http import HttpRequest
-from django.contrib.auth.mixins import LoginRequiredMixin
-from django.core.exceptions import PermissionDenied
-from django.db.models import Q, QuerySet
-from django.urls import reverse_lazy
+from django.core.cache import cache
+from django.db import transaction
+from django.db.models import ProtectedError, Q, QuerySet
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
-from django.views.generic import (
-    CreateView,
-    DeleteView,
-    DetailView,
-    ListView,
-    UpdateView,
+from rest_framework import mixins, serializers, status, viewsets
+from rest_framework.decorators import action
+from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.throttling import UserRateThrottle
+
+from .caches import public_events_version
+from .models import Event
+from .permissions import IsOrganizerOrReadOnly
+from .serializers import (
+    EventDetailSerializer,
+    EventImageSerializer,
+    EventListSerializer,
+    EventScheduleSerializer,
+    EventWriteSerializer,
+    validate_model,
 )
 
-from .forms import EventForm
-from .models import Event
+
+class EventCreationThrottle(UserRateThrottle):
+    scope = "event_creation"
+    rate = "5/min"
 
 
-class EventListView(ListView):
-    model = Event
-    template_name = "events/event_list.html"
-    context_object_name = "events"
+class EventViewSet(viewsets.ModelViewSet):
+    permission_classes = (IsOrganizerOrReadOnly,)
+
+    def get_throttles(self) -> list:
+        if self.action == "create":
+            return [EventCreationThrottle()]
+        return super().get_throttles()
 
     def get_queryset(self) -> QuerySet[Event]:
-        queryset = Event.objects.filter(
-            status=Event.Status.PUBLISHED
-        ).select_related(
-            "organizer",
-            "category",
-            "venue",
-        )
+        published = Q(status=Event.Status.PUBLISHED)
+        queryset = Event.objects.all()
+        user = self.request.user
 
-        search = self.request.GET.get("search", "").strip()
-        category = self.request.GET.get("category", "")
+        if self.action == "my":
+            return queryset.filter(organizer=user)
 
-        if search:
-            queryset = queryset.filter(
-                title__icontains=search
-            )
+        if self.action == "list" or not user.is_authenticated:
+            queryset = queryset.filter(published)
+        else:
+            queryset = queryset.filter(published | Q(organizer=user))
 
-        if category.isdigit():
-            queryset = queryset.filter(
-                category_id=int(category)
-            )
+        if self.action == "retrieve":
+            return queryset.prefetch_related("images", "schedules")
+
+        if self.action in {"update", "partial_update", "publish", "cancel"}:
+            return queryset.select_for_update()
 
         return queryset
 
+    def get_serializer_class(self):
+        if self.action in {"list", "my"}:
+            return EventListSerializer
+        if self.action == "retrieve":
+            return EventDetailSerializer
+        return EventWriteSerializer
 
-class EventDetailView(DetailView):
-    model = Event
-    template_name = "events/event_detail.html"
-    context_object_name = "event"
+    def filter_queryset(self, queryset: QuerySet[Event]) -> QuerySet[Event]:
+        queryset = super().filter_queryset(queryset)
 
-    def get_queryset(self) -> QuerySet[Event]:
-        queryset = Event.objects.select_related(
-            "organizer",
-            "category",
-            "venue",
-        ).prefetch_related("images", "schedules")
+        if self.action not in {"list", "my"}:
+            return queryset
 
-        if self.request.user.is_authenticated:
-            return queryset.filter(
-                Q(status=Event.Status.PUBLISHED)
-                | Q(organizer=self.request.user)
-            )
+        search = self.request.query_params.get("search", "").strip()
+        category = self.request.query_params.get("category", "")
 
-        return queryset.filter(
-            status=Event.Status.PUBLISHED
+        if search:
+            queryset = queryset.filter(title__icontains=search)
+
+        if category:
+            field = serializers.IntegerField(min_value=1, max_value=2**63 - 1)
+            try:
+                category_id = field.run_validation(category)
+            except serializers.ValidationError as exc:
+                raise serializers.ValidationError({"category": exc.detail})
+            queryset = queryset.filter(category_id=category_id)
+
+        return queryset
+
+    def list(self, request, *args, **kwargs) -> Response:
+        if request.query_params or self.paginator is not None:
+            return super().list(request, *args, **kwargs)
+
+        key = (
+            f"events:public:list:{public_events_version()}:"
+            f"{timezone.get_current_timezone_name()}"
+        )
+        data = cache.get(key)
+
+        if data is None:
+            response = super().list(request, *args, **kwargs)
+            cache.set(key, list(response.data), timeout=120)
+            return response
+
+        return Response(data)
+
+    def perform_create(self, serializer) -> None:
+        serializer.save(organizer=self.request.user)
+
+    @transaction.atomic
+    def update(self, request, *args, **kwargs) -> Response:
+        return super().update(request, *args, **kwargs)
+
+    @action(detail=False, permission_classes=[IsAuthenticated])
+    def my(self, request) -> Response:
+        return mixins.ListModelMixin.list(self, request)
+
+    @action(detail=True, methods=["post"])
+    def publish(self, request, pk=None) -> Response:
+        return self.change_status(Event.Status.DRAFT, Event.Status.PUBLISHED)
+
+    @action(detail=True, methods=["post"])
+    def cancel(self, request, pk=None) -> Response:
+        return self.change_status(
+            Event.Status.PUBLISHED, Event.Status.CANCELLED,
         )
 
+    def change_status(self, required: str, target: str) -> Response:
+        with transaction.atomic():
+            event = self.get_object()
 
-class EventCreateView(LoginRequiredMixin, CreateView):
-    model = Event
-    form_class = EventForm
-    template_name = "events/event_form.html"
+            if event.status not in (required, target):
+                raise serializers.ValidationError({
+                    "status": _("This status transition is unavailable."),
+                })
 
-    def form_valid(self, form: EventForm) -> HttpRequest:
-        form.instance.organizer = self.request.user
-        return super().form_valid(form)
+            if event.status != target:
+                validate_model(event, {"status": target}, Event)
+                event.status = target
+                event.save(update_fields=["status", "updated_at"])
 
+            serializer = EventDetailSerializer(
+                event, context=self.get_serializer_context(),
+            )
+            return Response(serializer.data)
 
-class OwnerRequiredMixin(LoginRequiredMixin):
-    def get_object(self, queryset: QuerySet[Event] | None = None) -> Event:
-        obj = super().get_object(queryset)
-
-        if obj.organizer_id != self.request.user.pk:
-            raise PermissionDenied(
-                _("Only the organizer can modify this event.")
+    def destroy(self, request, *args, **kwargs) -> Response:
+        try:
+            return super().destroy(request, *args, **kwargs)
+        except ProtectedError:
+            return Response(
+                {"detail": _("This event has dependent records.")},
+                status=status.HTTP_409_CONFLICT,
             )
 
-        return obj
+
+class EventChildViewSet(viewsets.ModelViewSet):
+    permission_classes = (IsOrganizerOrReadOnly,)
+
+    def get_queryset(self) -> QuerySet:
+        queryset = self.serializer_class.Meta.model.objects.select_related(
+            "event",
+        )
+        published = Q(event__status=Event.Status.PUBLISHED)
+
+        if self.request.user.is_authenticated:
+            published |= Q(event__organizer=self.request.user)
+
+        return queryset.filter(published)
 
 
-class EventUpdateView(OwnerRequiredMixin, UpdateView):
-    model = Event
-    form_class = EventForm
-    template_name = "events/event_form.html"
+class EventImageViewSet(EventChildViewSet):
+    serializer_class = EventImageSerializer
+    parser_classes = (MultiPartParser, FormParser)
 
 
-class EventDeleteView(OwnerRequiredMixin, DeleteView):
-    model = Event
-    template_name = "events/event_confirm_delete.html"
-    success_url = reverse_lazy("events:list")
+class EventScheduleViewSet(EventChildViewSet):
+    serializer_class = EventScheduleSerializer

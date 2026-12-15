@@ -14,8 +14,8 @@ from apps.venues.models import Venue
 from .models import Event, EventImage, EventSchedule
 
 urlpatterns = [
-    path("api/", include("apps.events.api_urls")),
-    path("events/", include("apps.events.urls")),
+    path("api/", include("apps.events.urls")),
+    path("events/", include("apps.events.html_urls")),
 ]
 
 

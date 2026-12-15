@@ -1,19 +1,14 @@
-from django.urls import path
+from rest_framework.routers import SimpleRouter
 
-from .views import (
-    EventListView,
-    EventDetailView,
-    EventCreateView,
-    EventUpdateView,
-    EventDeleteView,
+from .views import EventImageViewSet, EventScheduleViewSet, EventViewSet
+
+app_name = "events-api"
+
+router = SimpleRouter()
+router.register("events", EventViewSet, basename="event")
+router.register("event-images", EventImageViewSet, basename="event-image")
+router.register(
+    "event-schedules", EventScheduleViewSet, basename="event-schedule",
 )
 
-app_name = "events"
-urlpatterns = [
-    path("", EventListView.as_view(), name="list"),
-    path("create/", EventCreateView.as_view(), name="create"),
-    path("<int:pk>/", EventDetailView.as_view(), name="detail"),
-    path("<int:pk>/update/", EventUpdateView.as_view(), name="update"),
-    path("<int:pk>/delete/", EventDeleteView.as_view(), name="delete"),
-]
-
+urlpatterns = router.urls

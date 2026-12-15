@@ -37,8 +37,8 @@ urlpatterns = [
     path('api/venues/', include('apps.venues.urls')),
     path('api/registrations/', include('apps.registrations.urls')),
     path('api/auths/', include('apps.auths.urls')),
-    path('events/', include('apps.events.urls')),
-    path('api/', include('apps.events.api_urls')),
+    path('events/', include('apps.events.html_urls')),
+    path('api/', include('apps.events.urls')),
     path('api/reviewa/', include('apps.reviews.urls')),
 ]
 if settings.DEBUG:
