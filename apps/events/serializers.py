@@ -73,10 +73,18 @@ class EventScheduleSerializer(EventChildSerializer):
         validate_model(self.instance, attrs, EventSchedule)
         return attrs
 
+class EventImageReadSerializer(EventImageSerializer):
+    class Meta(EventImageSerializer.Meta):
+        read_only_fields = EventImageSerializer.Meta.fields
+
+
+class EventScheduleReadSerializer(EventScheduleSerializer):
+    class Meta(EventScheduleSerializer.Meta):
+        read_only_fields = EventScheduleSerializer.Meta.fields
 
 class EventDetailSerializer(EventWriteSerializer):
-    images = EventImageSerializer(many=True, read_only=True)
-    schedules = EventScheduleSerializer(many=True, read_only=True)
+    images = EventImageReadSerializer(many=True, read_only=True)
+    schedules = EventScheduleReadSerializer(many=True, read_only=True)
 
     class Meta(EventWriteSerializer.Meta):
         fields = (
