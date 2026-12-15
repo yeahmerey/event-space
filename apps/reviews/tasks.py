@@ -3,6 +3,7 @@ from datetime import timedelta
 from celery import shared_task
 from django.conf import settings
 from django.core.mail import send_mail
+from django.db.models import Exists, OuterRef
 from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 
@@ -83,20 +84,22 @@ def notify_author_new_reply(reply_id: int) -> str:
 def ask_for_reviews_for_yesterdays_events() -> str:
     """Ask guests of yesterday's events who left no review to write one."""
     yesterday = timezone.localdate() - timedelta(days=REVIEW_REMINDER_DAYS_AGO)
-    attended = Registration.objects.select_related("user", "event").filter(
-        status=Registration.Status.ATTENDED,
-        event__status=Event.Status.COMPLETED,
-        event__starts_at__date=yesterday,
+    existing_review = Review.objects.filter(
+        user_id=OuterRef("user_id"),
+        event_id=OuterRef("event_id"),
+    )
+    attended = (
+        Registration.objects.select_related("user", "event")
+        .filter(
+            status=Registration.Status.ATTENDED,
+            event__status=Event.Status.COMPLETED,
+            event__starts_at__date=yesterday,
+        )
+        .exclude(Exists(existing_review))
     )
 
     sent = 0
     for registration in attended:
-        already_reviewed = Review.objects.filter(
-            user=registration.user, event=registration.event
-        ).exists()
-        if already_reviewed:
-            continue
-
         data = {"event": registration.event.title}
         with translation.override(user_language(registration.user)):
             subject = _('How was "%(event)s"?') % data

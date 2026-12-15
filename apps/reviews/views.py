@@ -1,6 +1,6 @@
 from typing import Any
 
-from django.db.models import QuerySet
+from django.db.models import Count, QuerySet
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
 from rest_framework import status
@@ -44,7 +44,12 @@ class ReviewViewSet(ModelViewSet):
         return ReviewListSerializer
 
     def get_queryset(self) -> QuerySet[Review]:
-        queryset = Review.objects.select_related("event", "user")
+        queryset = (
+            Review.objects.select_related("event", "user")
+            .prefetch_related("replies__author")
+            .annotate(replies_count=Count("replies"))
+            .order_by("-created_at", "-id")
+        )
 
         event_id = get_number_param(self.request, "event")
         if event_id is not None:

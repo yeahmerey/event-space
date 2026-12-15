@@ -5,6 +5,8 @@ from django.db.models import Model
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
+from apps.auths.models import User
+from apps.events.models import Event
 from apps.reviews.models import Review, ReviewReply
 
 
@@ -16,10 +18,28 @@ def validate_model(instance: Model) -> None:
         raise serializers.ValidationError(error.message_dict) from error
 
 
+class ReviewUserSerializer(serializers.ModelSerializer):
+    """Nested user: the author of a review or of a reply."""
+
+    class Meta:
+        model = User
+        fields = ("id", "email", "first_name", "last_name")
+        read_only_fields = fields
+
+
+class ReviewEventSerializer(serializers.ModelSerializer):
+    """Nested event: only the fields needed next to a review."""
+
+    class Meta:
+        model = Event
+        fields = ("id", "title", "starts_at")
+        read_only_fields = fields
+
+
 class ReviewReplyListSerializer(serializers.ModelSerializer):
     """GET: how a reply is shown."""
 
-    author = serializers.EmailField(source="author.email", read_only=True)
+    author = ReviewUserSerializer(read_only=True)
 
     class Meta:
         model = ReviewReply
@@ -58,8 +78,10 @@ class ReviewReplyWriteSerializer(serializers.ModelSerializer):
 class ReviewListSerializer(serializers.ModelSerializer):
     """GET: how a review is shown."""
 
-    user = serializers.EmailField(source="user.email", read_only=True)
+    user = ReviewUserSerializer(read_only=True)
+    event = ReviewEventSerializer(read_only=True)
     replies = ReviewReplyListSerializer(many=True, read_only=True)
+    replies_count = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = Review
@@ -69,6 +91,7 @@ class ReviewListSerializer(serializers.ModelSerializer):
             "event",
             "rating",
             "comment",
+            "replies_count",
             "replies",
             "created_at",
             "updated_at",

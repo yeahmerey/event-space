@@ -2,9 +2,12 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.core import mail
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
+from django.db import connection
 from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone, translation
 from rest_framework.response import Response
 from rest_framework.status import (
@@ -23,6 +26,7 @@ from apps.events.models import Event
 from apps.registrations.models import Registration
 from apps.reviews.caches import average_rating_key, get_average_rating
 from apps.reviews.models import Review, ReviewReply
+from apps.reviews.tasks import ask_for_reviews_for_yesterdays_events
 from apps.venues.models import Venue
 
 TEST_CACHES = {
@@ -360,3 +364,48 @@ class ReviewFilterTests(BaseReviewTestCase):
         self.review.refresh_from_db()
         self.assertEqual(self.review.rating, 2)
         self.assertEqual(self.review.event_id, self.event.id)
+
+
+class ReviewOptimizationTests(BaseReviewTestCase):
+    def add_review_with_reply(self) -> None:
+        review = Review.objects.create(
+            user=self.user,
+            event=self.completed_event_attended_by_user(),
+            rating=5,
+            comment="Great!",
+        )
+        ReviewReply.objects.create(
+            review=review, author=self.organizer, content="Thanks!"
+        )
+
+    def count_list_queries(self) -> int:
+        with CaptureQueriesContext(connection) as queries:
+            response = APIClient().get(self.url)
+        self.assertEqual(response.status_code, HTTP_200_OK)
+        return len(queries)
+
+    def test_number_of_queries_does_not_grow(self) -> None:
+        self.add_review_with_reply()
+        queries_for_one_review = self.count_list_queries()
+        for _ in range(4):
+            self.add_review_with_reply()
+        self.assertEqual(self.count_list_queries(), queries_for_one_review)
+
+    def test_list_contains_nested_objects(self) -> None:
+        self.add_review_with_reply()
+        review = self.rows(APIClient().get(self.url))[0]
+        self.assertEqual(review["user"]["email"], self.user.email)
+        self.assertEqual(review["event"]["title"], "Event")
+        self.assertEqual(review["replies_count"], 1)
+        self.assertEqual(
+            review["replies"][0]["author"]["email"], self.organizer.email
+        )
+
+    def test_reminder_is_sent_only_without_review(self) -> None:
+        ask_for_reviews_for_yesterdays_events()
+        self.assertEqual(len(mail.outbox), 1)
+
+        mail.outbox.clear()
+        self.create_review()
+        ask_for_reviews_for_yesterdays_events()
+        self.assertEqual(len(mail.outbox), 0)
