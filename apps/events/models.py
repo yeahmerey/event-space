@@ -62,19 +62,23 @@ class Event(models.Model):
             and self.starts_at
             and self.starts_at <= timezone.now()
         ):
-            raise ValidationError({
-                "starts_at": _(
-                    "Published events must start in the future."
-                ),
-            })
+            raise ValidationError(
+                {
+                    "starts_at": _(
+                        "Published events must start in the future."
+                    ),
+                }
+            )
 
         if self.venue_id and self.capacity is not None:
             if self.capacity > self.venue.capacity:
-                raise ValidationError({
-                    "capacity": _(
-                        "Event capacity cannot exceed venue capacity."
-                    ),
-                })
+                raise ValidationError(
+                    {
+                        "capacity": _(
+                            "Event capacity cannot exceed venue capacity."
+                        ),
+                    }
+                )
 
     def get_absolute_url(self) -> str:
         return reverse("events:detail", kwargs={"pk": self.pk})
@@ -121,14 +125,10 @@ class EventSchedule(models.Model):
     def clean(self) -> None:
         super().clean()
 
-        if (
-            self.starts_at
-            and self.ends_at
-            and self.ends_at <= self.starts_at
-        ):
-            raise ValidationError({
-                "ends_at": _("End time must be later than start time.")
-            })
+        if self.starts_at and self.ends_at and self.ends_at <= self.starts_at:
+            raise ValidationError(
+                {"ends_at": _("End time must be later than start time.")}
+            )
 
     def __str__(self) -> str:
         return self.title

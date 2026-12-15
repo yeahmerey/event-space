@@ -62,14 +62,19 @@ def notify_event_participants(event_id: int, kind: str) -> int:
 def complete_past_events() -> int:
     now = timezone.now()
 
-    completed_ids = Event.objects.filter(
-        status=Event.Status.PUBLISHED,
-        starts_at__lt=now,
-    ).annotate(
-        last_end=Max("schedules__ends_at"),
-    ).filter(
-        last_end__lte=now,
-    ).values("pk")
+    completed_ids = (
+        Event.objects.filter(
+            status=Event.Status.PUBLISHED,
+            starts_at__lt=now,
+        )
+        .annotate(
+            last_end=Max("schedules__ends_at"),
+        )
+        .filter(
+            last_end__lte=now,
+        )
+        .values("pk")
+    )
 
     with transaction.atomic():
         count = Event.objects.filter(

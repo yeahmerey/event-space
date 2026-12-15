@@ -29,7 +29,11 @@ class Command(BaseCommand):
 
         now = timezone.now()
         event_specs = (
-            ("Seed Events: Draft", Event.Status.DRAFT, now + timedelta(days=3)),
+            (
+                "Seed Events: Draft",
+                Event.Status.DRAFT,
+                now + timedelta(days=3),
+            ),
             (
                 "Seed Events: Published",
                 Event.Status.PUBLISHED,
@@ -71,7 +75,9 @@ class Command(BaseCommand):
             )
 
             caption = "Demo event image"
-            if not EventImage.objects.filter(event=event, caption=caption).exists():
+            if not EventImage.objects.filter(
+                event=event, caption=caption
+            ).exists():
                 image = EventImage(event=event, caption=caption)
                 image.image.save(
                     f"seed-event-{event.pk}.png",

@@ -16,7 +16,6 @@ from .models import Event, EventImage, EventSchedule
 from .serializers import EventListSerializer
 from .views import EventViewSet
 
-
 urlpatterns = [
     path("api/", include("apps.events.urls")),
     path("events/", include("apps.events.html_urls")),

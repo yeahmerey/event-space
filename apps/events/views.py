@@ -35,7 +35,9 @@ class EventViewSet(viewsets.ModelViewSet):
     def get_queryset(self) -> QuerySet[Event]:
         user = self.request.user
         published = Q(status=Event.Status.PUBLISHED)
-        queryset = Event.objects.select_related("organizer", "category", "venue")
+        queryset = Event.objects.select_related(
+            "organizer", "category", "venue"
+        )
 
         if self.action in {"list", "my"}:
             queryset = queryset.annotate(
@@ -62,7 +64,7 @@ class EventViewSet(viewsets.ModelViewSet):
 
         return queryset
 
-    def get_serializer_class(self):
+    def get_serializer_class(self) -> type[serializers.BaseSerializer]:
         if self.action in {"list", "my"}:
             return EventListSerializer
         if self.action == "retrieve":
@@ -83,10 +85,12 @@ class EventViewSet(viewsets.ModelViewSet):
 
         fields = {
             "category": serializers.IntegerField(
-                min_value=1, max_value=2**63 - 1,
+                min_value=1,
+                max_value=2**63 - 1,
             ),
             "venue": serializers.IntegerField(
-                min_value=1, max_value=2**63 - 1,
+                min_value=1,
+                max_value=2**63 - 1,
             ),
             "status": serializers.ChoiceField(choices=Event.Status.choices),
             "starts_after": serializers.DateTimeField(),
@@ -105,7 +109,9 @@ class EventViewSet(viewsets.ModelViewSet):
                 try:
                     value = field.run_validation(params[name])
                 except serializers.ValidationError as exc:
-                    raise serializers.ValidationError({name: exc.detail}) from exc
+                    raise serializers.ValidationError(
+                        {name: exc.detail}
+                    ) from exc
                 queryset = queryset.filter(**{lookups[name]: value})
 
         return queryset.order_by("-starts_at", "-pk")
@@ -128,7 +134,8 @@ class EventViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["post"])
     def cancel(self, request, pk=None) -> Response:
         return self.change_status(
-            Event.Status.PUBLISHED, Event.Status.CANCELLED,
+            Event.Status.PUBLISHED,
+            Event.Status.CANCELLED,
         )
 
     def change_status(self, required: str, target: str) -> Response:
@@ -136,9 +143,11 @@ class EventViewSet(viewsets.ModelViewSet):
             event = self.get_object()
 
             if event.status not in (required, target):
-                raise serializers.ValidationError({
-                    "status": _("This status transition is unavailable."),
-                })
+                raise serializers.ValidationError(
+                    {
+                        "status": _("This status transition is unavailable."),
+                    }
+                )
 
             if event.status != target:
                 validate_model(event, {"status": target}, Event)
@@ -146,7 +155,8 @@ class EventViewSet(viewsets.ModelViewSet):
                 event.save(update_fields=["status", "updated_at"])
 
             serializer = EventDetailSerializer(
-                event, context=self.get_serializer_context(),
+                event,
+                context=self.get_serializer_context(),
             )
             return Response(serializer.data)
 
@@ -163,7 +173,7 @@ class EventViewSet(viewsets.ModelViewSet):
 class EventChildViewSet(viewsets.ModelViewSet):
     permission_classes = (IsOrganizerOrReadOnly,)
 
-    def get_serializer_class(self):
+    def get_serializer_class(self) -> type[serializers.BaseSerializer]:
         if self.action in {"list", "retrieve"}:
             return self.read_serializer_class
         return super().get_serializer_class()
@@ -188,9 +198,13 @@ class EventChildViewSet(viewsets.ModelViewSet):
         if "event" in self.request.query_params:
             field = serializers.IntegerField(min_value=1, max_value=2**63 - 1)
             try:
-                event_id = field.run_validation(self.request.query_params["event"])
+                event_id = field.run_validation(
+                    self.request.query_params["event"]
+                )
             except serializers.ValidationError as exc:
-                raise serializers.ValidationError({"event": exc.detail}) from exc
+                raise serializers.ValidationError(
+                    {"event": exc.detail}
+                ) from exc
             queryset = queryset.filter(event_id=event_id)
 
         return queryset.order_by("pk")

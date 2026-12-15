@@ -6,20 +6,31 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('events', '0002_alter_event_capacity_alter_event_category_and_more'),
+        ("events", "0002_alter_event_capacity_alter_event_category_and_more"),
     ]
 
     operations = [
         migrations.AlterModelOptions(
-            name='event',
-            options={'ordering': ['-starts_at'], 'verbose_name': 'event', 'verbose_name_plural': 'events'},
+            name="event",
+            options={
+                "ordering": ["-starts_at"],
+                "verbose_name": "event",
+                "verbose_name_plural": "events",
+            },
         ),
         migrations.AlterModelOptions(
-            name='eventimage',
-            options={'verbose_name': 'event image', 'verbose_name_plural': 'event images'},
+            name="eventimage",
+            options={
+                "verbose_name": "event image",
+                "verbose_name_plural": "event images",
+            },
         ),
         migrations.AlterModelOptions(
-            name='eventschedule',
-            options={'ordering': ['starts_at'], 'verbose_name': 'event schedule', 'verbose_name_plural': 'event schedules'},
+            name="eventschedule",
+            options={
+                "ordering": ["starts_at"],
+                "verbose_name": "event schedule",
+                "verbose_name_plural": "event schedules",
+            },
         ),
     ]

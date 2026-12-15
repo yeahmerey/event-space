@@ -16,4 +16,3 @@ urlpatterns = [
     path("<int:pk>/update/", EventUpdateView.as_view(), name="update"),
     path("<int:pk>/delete/", EventDeleteView.as_view(), name="delete"),
 ]
-
