@@ -10,7 +10,7 @@ from rest_framework.permissions import (
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.serializers import BaseSerializer
-from rest_framework.status import HTTP_400_BAD_REQUEST
+from rest_framework.status import HTTP_201_CREATED, HTTP_400_BAD_REQUEST
 from rest_framework.viewsets import GenericViewSet, ModelViewSet
 
 from django.db import transaction
@@ -29,9 +29,14 @@ from apps.registrations.permissions import (
 from apps.registrations.serializers import (
     CheckInSerializer,
     FreeSeatsQuerySerializer,
-    RegistrationSerializer,
+    RegistrationCreateSerializer,
+    RegistrationDetailSerializer,
+    RegistrationFilterSerializer,
+    RegistrationListSerializer,
     RegistrationStatusSerializer,
+    TicketFilterSerializer,
     TicketSerializer,
+    TicketStatusSerializer,
 )
 from apps.registrations.tasks import send_cancellation_email, send_ticket_email
 
@@ -40,6 +45,7 @@ ONLY_ACTIVE_ERROR = _("Only an active registration can be cancelled.")
 TICKET_NOT_VALID_ERROR = _("This ticket is not valid (already used or void).")
 REGISTRATION_RATE = "5/m"
 CHECK_IN_RATE = "30/m"
+LIST_ACTIONS = ("list", "my")
 
 
 class RegistrationViewSet(ModelViewSet):
@@ -49,18 +55,40 @@ class RegistrationViewSet(ModelViewSet):
 
     def get_queryset(self) -> QuerySet[Registration]:
         queryset = Registration.objects.select_related("user", "event", "ticket")
+        if self.action in LIST_ACTIONS:
+            queryset = self.filter_queryset_by_params(queryset)
         if self.request.user.is_staff:
             return queryset
         return queryset.filter(user=self.request.user)
 
+    def filter_queryset_by_params(
+        self, queryset: QuerySet[Registration]
+    ) -> QuerySet[Registration]:
+        params = RegistrationFilterSerializer(data=self.request.query_params)
+        params.is_valid(raise_exception=True)
+        if "status" in params.validated_data:
+            queryset = queryset.filter(status=params.validated_data["status"])
+        if "event" in params.validated_data:
+            queryset = queryset.filter(event_id=params.validated_data["event"])
+        return queryset
+
     def get_serializer_class(self) -> type[BaseSerializer]:
+        if self.action == "create":
+            return RegistrationCreateSerializer
         if self.action in ("update", "partial_update"):
             return RegistrationStatusSerializer
-        return RegistrationSerializer
+        if self.action in LIST_ACTIONS:
+            return RegistrationListSerializer
+        return RegistrationDetailSerializer
 
     @method_decorator(throttle(rate=REGISTRATION_RATE, key="user"))
     def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        return super().create(request, *args, **kwargs)
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        self.perform_create(serializer)
+
+        data = RegistrationDetailSerializer(serializer.instance).data
+        return Response(data, status=HTTP_201_CREATED)
 
     def perform_create(self, serializer: BaseSerializer) -> None:
         registration = serializer.save(user=self.request.user)
@@ -132,13 +160,28 @@ class TicketViewSet(
         queryset = Ticket.objects.select_related(
             "registration__user",
             "registration__event",
-        )
+        ).order_by("-created_at")
         user = self.request.user
+        if self.action == "list":
+            queryset = self.filter_queryset_by_params(queryset)
         if user.is_staff:
             return queryset
         return queryset.filter(
             Q(registration__user=user) | Q(registration__event__organizer=user)
         )
+
+    def filter_queryset_by_params(
+        self, queryset: QuerySet[Ticket]
+    ) -> QuerySet[Ticket]:
+        params = TicketFilterSerializer(data=self.request.query_params)
+        params.is_valid(raise_exception=True)
+        if "status" in params.validated_data:
+            queryset = queryset.filter(status=params.validated_data["status"])
+        if "event" in params.validated_data:
+            queryset = queryset.filter(
+                registration__event_id=params.validated_data["event"]
+            )
+        return queryset
 
     def get_permissions(self) -> list[BasePermission]:
         if self.action in ("update", "partial_update", "check_in"):
@@ -148,6 +191,8 @@ class TicketViewSet(
     def get_serializer_class(self) -> type[BaseSerializer]:
         if self.action == "check_in":
             return CheckInSerializer
+        if self.action in ("update", "partial_update"):
+            return TicketStatusSerializer
         return TicketSerializer
 
     @action(detail=False, methods=["post"], url_path="check-in")

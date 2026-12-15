@@ -9,6 +9,7 @@ from apps.registrations.models import Registration, Ticket
 
 
 class TicketSerializer(serializers.ModelSerializer):
+    """GET tickets: list and detail."""
 
     event = serializers.CharField(
         source="registration.event.title", read_only=True
@@ -28,7 +29,16 @@ class TicketSerializer(serializers.ModelSerializer):
             "user",
             "created_at",
         ]
-        read_only_fields = ["id", "code", "registration", "created_at"]
+        read_only_fields = fields
+
+
+class TicketStatusSerializer(serializers.ModelSerializer):
+    """PATCH/PUT tickets: the organizer can change only the status."""
+
+    class Meta:
+        model = Ticket
+        fields = ["id", "status"]
+        read_only_fields = ["id"]
 
 
 class RegistrationTicketSerializer(serializers.ModelSerializer):
@@ -39,7 +49,17 @@ class RegistrationTicketSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-class RegistrationSerializer(serializers.ModelSerializer):
+class RegistrationListSerializer(serializers.ModelSerializer):
+    """GET registrations: short data for lists."""
+
+    class Meta:
+        model = Registration
+        fields = ["id", "event", "status", "created_at"]
+        read_only_fields = fields
+
+
+class RegistrationDetailSerializer(serializers.ModelSerializer):
+    """GET one registration: full data with the ticket."""
 
     user = serializers.EmailField(source="user.email", read_only=True)
     ticket = RegistrationTicketSerializer(read_only=True)
@@ -54,18 +74,25 @@ class RegistrationSerializer(serializers.ModelSerializer):
             "ticket",
             "created_at",
         ]
-        read_only_fields = ["id", "status", "created_at"]
+        read_only_fields = fields
+
+
+class RegistrationCreateSerializer(serializers.ModelSerializer):
+    """POST registrations: the user sends only the event."""
+
+    class Meta:
+        model = Registration
+        fields = ["event"]
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
-        if self.instance is None:
-            registration = Registration(
-                user=self.context["request"].user,
-                **attrs,
-            )
-            try:
-                registration.full_clean()
-            except DjangoValidationError as error:
-                raise serializers.ValidationError(error.message_dict)
+        registration = Registration(
+            user=self.context["request"].user,
+            **attrs,
+        )
+        try:
+            registration.full_clean()
+        except DjangoValidationError as error:
+            raise serializers.ValidationError(error.message_dict)
         return attrs
 
 
@@ -74,6 +101,24 @@ class RegistrationStatusSerializer(serializers.ModelSerializer):
         model = Registration
         fields = ["id", "status"]
         read_only_fields = ["id"]
+
+
+class RegistrationFilterSerializer(serializers.Serializer):
+    """Query params for GET registrations: ?status= and ?event=."""
+
+    status = serializers.ChoiceField(
+        choices=Registration.Status.choices, required=False
+    )
+    event = serializers.IntegerField(min_value=1, required=False)
+
+
+class TicketFilterSerializer(serializers.Serializer):
+    """Query params for GET tickets: ?status= and ?event=."""
+
+    status = serializers.ChoiceField(
+        choices=Ticket.Status.choices, required=False
+    )
+    event = serializers.IntegerField(min_value=1, required=False)
 
 
 class CheckInSerializer(serializers.Serializer):

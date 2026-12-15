@@ -4,6 +4,7 @@ from unittest.mock import patch
 from rest_framework.status import (
     HTTP_200_OK,
     HTTP_201_CREATED,
+    HTTP_400_BAD_REQUEST,
     HTTP_403_FORBIDDEN,
     HTTP_404_NOT_FOUND,
     HTTP_429_TOO_MANY_REQUESTS,
@@ -281,3 +282,75 @@ class RegistrationTranslationTests(BaseRegistrationTestCase):
 
         self.assertIn("билетіңіз", mail.outbox[0].subject)
         self.assertIn(registration.ticket.code, mail.outbox[0].body)
+
+
+class RegistrationSerializerFilterTests(BaseRegistrationTestCase):
+    """Separate serializers and filters."""
+
+    url = "/api/registrations/"
+
+    def client_for(self, user) -> APIClient:
+        client = APIClient()
+        client.force_authenticate(user=user)
+        return client
+
+    def test_list_uses_short_serializer(self) -> None:
+        Registration.objects.create(user=self.user, event=self.event)
+        response = self.client_for(self.user).get(self.url)
+
+        self.assertEqual(response.status_code, HTTP_200_OK)
+        self.assertEqual(
+            set(response.data["results"][0]),
+            {"id", "event", "status", "created_at"},
+        )
+
+    def test_create_ignores_status_from_user(self) -> None:
+        response = self.client_for(self.user).post(
+            self.url,
+            {"event": self.event.id, "status": "attended"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, HTTP_201_CREATED)
+        self.assertEqual(response.data["status"], Registration.Status.ACTIVE)
+
+    def test_filter_by_status(self) -> None:
+        Registration.objects.create(
+            user=self.user,
+            event=self.event,
+            status=Registration.Status.CANCELLED,
+        )
+        client = self.client_for(self.user)
+
+        response = client.get(self.url, {"status": "cancelled"})
+        self.assertEqual(response.data["count"], 1)
+        response = client.get(self.url, {"status": "active"})
+        self.assertEqual(response.data["count"], 0)
+
+    def test_bad_filter_returns_400(self) -> None:
+        response = self.client_for(self.user).get(self.url, {"event": "abc"})
+        self.assertEqual(response.status_code, HTTP_400_BAD_REQUEST)
+
+    def test_tickets_filter_by_event(self) -> None:
+        Registration.objects.create(user=self.user, event=self.event)
+        client = self.client_for(self.user)
+        tickets_url = f"{self.url}tickets/"
+
+        response = client.get(tickets_url, {"event": self.event.id})
+        self.assertEqual(response.data["count"], 1)
+        response = client.get(tickets_url, {"event": self.event.id + 1})
+        self.assertEqual(response.data["count"], 0)
+
+    def test_ticket_patch_changes_only_status(self) -> None:
+        registration = Registration.objects.create(
+            user=self.user, event=self.event
+        )
+        ticket = registration.ticket
+        response = self.client_for(self.organizer).patch(
+            f"{self.url}tickets/{ticket.id}/",
+            {"status": "void", "code": "HACKED"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, HTTP_200_OK)
+        ticket.refresh_from_db()
+        self.assertEqual(ticket.status, Ticket.Status.VOID)
+        self.assertNotEqual(ticket.code, "HACKED")
