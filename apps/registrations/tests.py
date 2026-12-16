@@ -18,10 +18,12 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase, override_settings
 from django.utils import timezone, translation
 
+from apps.abstracts import helpers
 from apps.categories.models import Category
 from apps.events.models import Event
 from apps.venues.models import Venue
 
+from . import tasks
 from .caches import free_seats_key, get_free_seats
 from .models import Registration, Ticket
 from .tasks import send_cancellation_email, send_event_reminders, send_ticket_email
@@ -285,6 +287,20 @@ class RegistrationTranslationTests(BaseRegistrationTestCase):
         self.assertIn("билетіңіз", mail.outbox[0].subject)
         self.assertIn(registration.ticket.code, mail.outbox[0].body)
 
+    def test_tasks_use_shared_language_helper(self) -> None:
+        self.assertIs(tasks.user_language, helpers.user_language)
+
+    def test_email_in_preferred_language(self) -> None:
+        self.user.preferred_language = "ru"
+        self.user.save()
+        registration = Registration.objects.create(
+            user=self.user, event=self.event
+        )
+
+        send_ticket_email(registration.id)
+
+        self.assertIn("Ваш билет", mail.outbox[0].subject)
+
 
 class RegistrationSerializerFilterTests(BaseRegistrationTestCase):
     """Separate serializers and filters."""
@@ -406,6 +422,7 @@ class RegistrationQueryTests(BaseRegistrationTestCase):
             f"{self.url}free-seats/", {"event": self.event.id + 100}
         )
         self.assertEqual(response.status_code, HTTP_404_NOT_FOUND)
+
 
 class RegistrationPaginationTests(BaseRegistrationTestCase):
     """Paginator in registrations, my and tickets."""
