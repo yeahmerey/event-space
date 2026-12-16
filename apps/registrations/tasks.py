@@ -16,8 +16,6 @@ DATE_FORMAT = "%d.%m.%Y"
 TIME_FORMAT = "%H:%M"
 
 
-
-
 def get_registration(registration_id: int) -> Registration | None:
     return (
         Registration.objects.select_related("user", "event", "ticket")
