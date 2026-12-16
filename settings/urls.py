@@ -39,7 +39,7 @@ urlpatterns = [
     path('api/auths/', include('apps.auths.urls')),
     path('events/', include('apps.events.html_urls')),
     path('api/', include('apps.events.urls')),
-    path('api/reviewa/', include('apps.reviews.urls')),
+    path('api/reviews/', include('apps.reviews.urls')),
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)    
