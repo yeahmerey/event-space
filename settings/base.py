@@ -1,5 +1,3 @@
-# from pathlib import Path
-
 import os
 
 from settings.conf import *
@@ -147,6 +145,8 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 

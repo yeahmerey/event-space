@@ -1,7 +1,7 @@
 from rest_framework.decorators import action
+from apps.abstracts.mixins import CacheListMixin
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.serializers import BaseSerializer
-from apps.abstracts.mixins import CacheListMixin
 from django.core.cache import cache
 from rest_framework import status
 from apps.categories.models import Category
@@ -25,16 +25,12 @@ from apps.categories.constants import (
 )
 from django.db.models import QuerySet, Count, Q
 
-
 class CategoryViewSet(CacheListMixin, ModelViewSet):
-
     queryset = Category.objects.all()
     serializer_class = CategoryListSerializer
     permission_classes = [IsAdminOrReadOnly]
 
-    CACHE_KEY_PREFIX = "categories"
-    CACHE_KEY = "categories_list"
-    CACHE_TIMEOUT = 300
+    CACHE_KEY_PREFIX = "categories_list"
 
     def get_serializer_class(self) -> type[BaseSerializer]:
         """Select serializer based on the current action"""
@@ -91,7 +87,6 @@ class CategoryViewSet(CacheListMixin, ModelViewSet):
 
         try:
             self.perform_destroy(instance)
-            self.invalidate_cache()
         except ProtectedError:
             return Response(
                 {
@@ -104,19 +99,9 @@ class CategoryViewSet(CacheListMixin, ModelViewSet):
             )
         return Response(status=status.HTTP_204_NO_CONTENT)
 
-    def get_cache_key(self) -> str:
-        search = self.request.query_params.get("search", "")
-        page = self.request.query_params.get("page", "1")
-        size = self.request.query_params.get("page_size", "10")
-
-        return (
-            f"{self.CACHE_KEY_PREFIX}:v3:"
-            f"{search}:{page}:{size}"
-        )
-
-    def perform_update(self, serializer: BaseSerializer) -> None:
-        serializer.save()
-        self.invalidate_cache()
+    def perform_create(self, serializer: BaseSerializer) -> None:
+        super().perform_create(serializer)
+        notify_organizers_new_category.delay(serializer.instance.pk)
 
     @method_decorator(throttle(rate="10/m", key="user"))
     def create(self, request, *args, **kwargs):
@@ -130,13 +115,13 @@ class CategoryViewSet(CacheListMixin, ModelViewSet):
     def partial_update(self, request, *args, **kwargs):
         return super().partial_update(request, *args, **kwargs)
 
-    def perform_create(self, serializer: BaseSerializer) -> None:
-        category = serializer.save()
-        notify_organizers_new_category.delay(category.id)
-        self.invalidate_cache()
 
+    #For protectedError
+    # @method_decorator(throttle(rate="10/m", key="user"))
+    # def destroy(self, request, *args, **kwargs):
     @action(detail=False, methods=["get"])
-    def popular(self, request: Request):
-        popular_categories = cache.get(POPULAR_CATEGORIES_CACHE_KEY)
-
+    def popular(self, request: Request) -> Response:
+        popular_categories = cache.get(
+            POPULAR_CATEGORIES_CACHE_KEY, []
+        )
         return Response(popular_categories)

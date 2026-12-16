@@ -7,17 +7,12 @@ from django.db.models import Exists, OuterRef
 from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 
-from apps.auths.models import User
+from apps.abstracts.helpers import user_language
 from apps.events.models import Event
 from apps.registrations.models import Registration
 from apps.reviews.models import Review, ReviewReply
 
 REVIEW_REMINDER_DAYS_AGO = 1
-
-
-def user_language(user: User) -> str:
-    """Return the language in which the user wants to get emails."""
-    return getattr(user, "preferred_language", "") or settings.LANGUAGE_CODE
 
 
 @shared_task

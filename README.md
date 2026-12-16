@@ -93,6 +93,19 @@ EVENT_ENV_ID=local
 python manage.py migrate
 ```
 
+### Start Redis
+
+```bash
+docker compose up -d
+```
+
+### Start Celery (two separate terminals)
+
+```bash
+celery -A settings worker -l info --pool=solo
+celery -A settings beat -l info
+```
+
 ### 6. Create administrator
 
 ```bash

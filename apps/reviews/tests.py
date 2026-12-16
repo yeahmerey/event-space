@@ -41,7 +41,7 @@ TEST_CACHES = {
 
 @override_settings(CACHES=TEST_CACHES)
 class BaseReviewTestCase(TestCase):
-    url = "/api/reviews/"
+    url = "/api/reviews/v1/"
 
     def setUp(self) -> None:
         cache.clear()

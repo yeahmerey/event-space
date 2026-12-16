@@ -7,7 +7,7 @@ from django.core.mail import send_mail
 from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 
-from apps.auths.models import User
+from apps.abstracts.helpers import user_language
 from apps.events.models import Event
 from apps.registrations.models import Registration
 
@@ -16,8 +16,6 @@ DATE_FORMAT = "%d.%m.%Y"
 TIME_FORMAT = "%H:%M"
 
 
-def user_language(user: User) -> str:
-    return getattr(user, "preferred_language", "") or settings.LANGUAGE_CODE
 
 
 def get_registration(registration_id: int) -> Registration | None:

@@ -1,6 +1,7 @@
 from functools import wraps
 from typing import Any, Callable
 
+from django.utils.translation import gettext as _
 from django_ratelimit.decorators import ratelimit
 from django.http import JsonResponse
 from rest_framework.request import Request as DRFRequest
@@ -9,6 +10,9 @@ from rest_framework.status import (
     HTTP_400_BAD_REQUEST,
     HTTP_404_NOT_FOUND,
 )
+from django.db.models import QuerySet
+from django.http import HttpRequest, JsonResponse
+from rest_framework.serializers import BaseSerializer
 
 
 def find_queryset_object_by_query_pk(queryset, entity_name: str):
@@ -19,7 +23,9 @@ def find_queryset_object_by_query_pk(queryset, entity_name: str):
 
             if not str(pk).isdigit():
                 return DRFResponse(
-                    data={"details": [f"{entity_name} ID must be a number."]},
+                    data={"details": [_("%(entity)s ID must be a number.") % {
+                        "entity": entity_name,
+                    }]},
                     status=HTTP_400_BAD_REQUEST,
                 )
 
@@ -29,7 +35,10 @@ def find_queryset_object_by_query_pk(queryset, entity_name: str):
                 return DRFResponse(
                     data={
                         "details": [
-                            f"{entity_name} with ID {pk} hasn't been found."
+                            _("%(entity)s with ID %(pk)s hasn't been found.") % {
+                            "entity": entity_name,
+                            "pk": pk,
+                        }
                         ]
                     },
                     status=HTTP_404_NOT_FOUND,
@@ -87,7 +96,9 @@ def throttle(rate: str, key: str):
     allowed_keys = {"user", "ip", "user_or_ip"}
 
     if key not in allowed_keys:
-        raise ValueError(f"Unsupported throttle key: {key}")
+        raise ValueError(
+            _("Unsupported throttle key: %(key)s") % {"key": key}
+        )
 
     retry_after = "60" if rate.endswith("/m") else "1"
 
@@ -105,7 +116,7 @@ def throttle(rate: str, key: str):
         def wrapper(request, *args: Any, **kwargs: Any):
             if getattr(request, "limited", False):
                 response = JsonResponse(
-                    {"detail": "Request limit exceeded."},
+                    {"detail": _("Request limit exceeded.")},
                     status=429,
                 )
                 response["Retry-After"] = retry_after

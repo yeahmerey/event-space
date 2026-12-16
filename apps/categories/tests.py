@@ -1,5 +1,6 @@
 from datetime import timedelta
 from unittest.mock import patch
+from django.conf import settings
 
 from django.apps import apps
 from django.contrib.auth import get_user_model
@@ -25,10 +26,19 @@ from apps.venues.models import Venue
 
 
 TEST_CACHES = {
-    "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": (
+            f"redis://{settings.REDIS_HOST}:"
+            f"{settings.REDIS_PORT}/14"
+        ),
+        "OPTIONS": {
+            "CLIENT_CLASS": "django_redis.client.DefaultClient",
+        },
+    },
 }
 
-LIST_URL = "/api/categories/"
+LIST_URL = "/api/categories/v1/"
 
 
 def detail_url(pk: int) -> str:
@@ -101,10 +111,10 @@ class CategoryReadTests(BaseCategoryTestCase):
         response = self.client.get(LIST_URL)
 
         self.assertEqual(response.status_code, HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
+        self.assertEqual(len(response.data["results"]), 1)
         self.assertEqual(
-            set(response.data[0].keys()),
-            {"id", "name", "slug", "description"},
+            set(response.data["results"][0].keys()),
+            {"id", "name", "slug", "description", "events_count"},
         )
 
     def test_anonymous_can_retrieve(self) -> None:
@@ -250,39 +260,67 @@ class CategoryWriteTests(BaseCategoryTestCase):
 
 
 class CategoryCacheTests(BaseCategoryTestCase):
+
     def test_list_is_served_from_cache(self) -> None:
-        self.client.get(LIST_URL)
-        self.assertIsNotNone(cache.get("categories_list"))
+        response = self.client.get(LIST_URL)
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(cache.keys("categories_list:*"))
 
-        # Created directly in the DB: the cache is not invalidated.
-        Category.objects.create(name="Hidden until invalidation")
+        Category.objects.create(
+            name="Hidden until invalidation"
+        )
 
-        self.assertEqual(len(self.client.get(LIST_URL).data), 1)
+        self.assertEqual(
+            len(self.client.get(LIST_URL).data["results"]), 1
+        )
 
     def test_create_invalidates_cache(self) -> None:
         self.client.get(LIST_URL)
         self.client.force_authenticate(self.staff)
 
-        self.client.post(LIST_URL, {"name": "Theatre"})
+        response = self.client.post(
+            LIST_URL, {"name": "Theatre"}
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(cache.keys("categories_list:*"), [])
 
-        self.assertIsNone(cache.get("categories_list"))
-        self.assertEqual(len(self.client.get(LIST_URL).data), 2)
+        self.client.force_authenticate(None)
+        self.assertEqual(
+            len(self.client.get(LIST_URL).data["results"]), 2
+        )
 
     def test_update_invalidates_cache(self) -> None:
         self.client.get(LIST_URL)
         self.client.force_authenticate(self.staff)
 
-        self.client.patch(detail_url(self.category.pk), {"name": "Jazz"})
+        response = self.client.patch(
+            detail_url(self.category.pk), {"name": "Jazz"}
+        )
 
-        self.assertEqual(self.client.get(LIST_URL).data[0]["name"], "Jazz")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(cache.keys("categories_list:*"), [])
+
+        self.client.force_authenticate(None)
+        self.assertEqual(
+            self.client.get(LIST_URL).data["results"][0]["name"],
+            "Jazz",
+        )
 
     def test_delete_invalidates_cache(self) -> None:
         self.client.get(LIST_URL)
         self.client.force_authenticate(self.staff)
 
-        self.client.delete(detail_url(self.category.pk))
+        response = self.client.delete(
+            detail_url(self.category.pk)
+        )
 
-        self.assertEqual(self.client.get(LIST_URL).data, [])
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(cache.keys("categories_list:*"), [])
+
+        self.client.force_authenticate(None)
+        self.assertEqual(
+            self.client.get(LIST_URL).data["results"], []
+        )
 
 
 class CategoryTranslationTests(BaseCategoryTestCase):
