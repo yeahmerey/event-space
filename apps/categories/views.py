@@ -1,4 +1,5 @@
 from rest_framework.decorators import action
+from apps.abstracts.mixins import CacheListMixin
 from rest_framework.viewsets import ModelViewSet
 from django.core.cache import cache
 from rest_framework import status
@@ -21,13 +22,12 @@ from django.utils.translation import gettext as _
 
 from django.db.models import QuerySet, Count, Q
 
-class CategoryViewSet(ModelViewSet):
+class CategoryViewSet(CacheListMixin, ModelViewSet):
     queryset = Category.objects.all()
     serializer_class = CategoryListSerializer
     permission_classes = [IsAdminOrReadOnly]
 
-    CACHE_KEY="categories_list"
-    CACHE_TIMEOUT=300
+    CACHE_KEY_PREFIX = "categories_list"
 
 
     
@@ -80,7 +80,6 @@ class CategoryViewSet(ModelViewSet):
 
         try: 
             self.perform_destroy(instance)
-            cache.delete_pattern(f"{self.CACHE_KEY}*")
         except ProtectedError:
             return Response(
                 {
@@ -90,44 +89,9 @@ class CategoryViewSet(ModelViewSet):
             )
         return Response(status=status.HTTP_204_NO_CONTENT)
 
-    def list(self, request, *args, **kwargs):
-        search = request.query_params.get("search", "")
-        page = request.query_params.get("page", "1")
-        page_size = request.query_params.get("page_size", "10")
-        cache_key = (
-            f"{self.CACHE_KEY}:v2:{search}"
-            f"{page}:{page_size}"
-        )
-        cached_data = cache.get(cache_key)
-
-        if cached_data is not None:
-            return Response(cached_data)
-
-        queryset = self.filter_queryset(self.get_queryset())
-        page = self.paginate_queryset(queryset)
-
-        if page is not None: 
-            serializer = self.get_serializer(page, many=True)
-            response = self.get_paginated_response(serializer.data)
-        else: 
-            serializer = self.get_serializer(queryset, many=True)
-            response = Response(serializer.data)
-
-        cache.set(
-            cache_key, 
-            response.data, 
-            self.CACHE_TIMEOUT, 
-        )
-
-        return response
-
-    def perform_create(self, serializer):
-        serializer.save()
-        cache.delete_pattern(f"{self.CACHE_KEY}*")
-
-    def perform_update(self, serializer):
-        serializer.save()
-        cache.delete_pattern(f"{self.CACHE_KEY}*")
+    def perform_create(self, serializer) -> None:
+        super().perform_create(serializer)
+        notify_organizers_new_category.delay(serializer.instance.pk)
 
     @method_decorator(throttle(rate="10/m", key="user"))
     def create(self, request, *args, **kwargs):
@@ -141,13 +105,7 @@ class CategoryViewSet(ModelViewSet):
     def partial_update(self, request, *args, **kwargs):
         return super().partial_update(request, *args, **kwargs)
 
-    def perform_create(self, serializer):
-        category = serializer.save()
-        notify_organizers_new_category.delay(category.id)
-        cache.delete_pattern(f"{self.CACHE_KEY}*")
-    #For protectedError
-    # @method_decorator(throttle(rate="10/m", key="user"))
-    # def destroy(self, request, *args, **kwargs):
+
     @action(detail=False, methods=["get"])
     def popular(self, request):
         popular_categories = cache.get("popular_categories", [])

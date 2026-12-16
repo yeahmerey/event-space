@@ -7,15 +7,13 @@ from django.core.mail import send_mail
 from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 
-from apps.auths.models import User
+from apps.abstracts.helpers import user_language
 from apps.events.models import Event
 from apps.registrations.models import Registration
 from apps.reviews.models import Review, ReviewReply
 
 REVIEW_REMINDER_DAYS_AGO = 1
 
-def user_language(user: User)-> str:
-    return getattr(user, "preferred_language", "") or settings.LANGUAGE_CODE
 
 @shared_task
 def notify_organizer_new_review(review_id: int) -> str:
@@ -47,6 +45,7 @@ def notify_organizer_new_review(review_id: int) -> str:
         recipient_list=[organizer.email],
     )
     return f"Notified organizer about review {review_id}"
+
 
 
 @shared_task
