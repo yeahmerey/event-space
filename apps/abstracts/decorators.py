@@ -1,31 +1,48 @@
 from functools import wraps
 from typing import Any, Callable
 
+from django.db.models import QuerySet
+from django.http import HttpRequest, JsonResponse
 from django.utils.translation import gettext as _
 from django_ratelimit.decorators import ratelimit
-from django.http import JsonResponse
 from rest_framework.request import Request as DRFRequest
 from rest_framework.response import Response as DRFResponse
+from rest_framework.serializers import BaseSerializer
 from rest_framework.status import (
     HTTP_400_BAD_REQUEST,
     HTTP_404_NOT_FOUND,
 )
-from django.db.models import QuerySet
-from django.http import HttpRequest, JsonResponse
-from rest_framework.serializers import BaseSerializer
 
 
-def find_queryset_object_by_query_pk(queryset, entity_name: str):
-    def decorator(func: Callable):
+ViewCallable = Callable[..., DRFResponse]
+ViewDecorator = Callable[[ViewCallable], ViewCallable]
+
+ThrottleCallable = Callable[..., DRFResponse | JsonResponse]
+ThrottleDecorator = Callable[[ViewCallable], ThrottleCallable]
+
+
+def find_queryset_object_by_query_pk(
+    queryset: QuerySet,
+    entity_name: str,
+) -> ViewDecorator:
+    def decorator(func: ViewCallable) -> ViewCallable:
         @wraps(func)
-        def wrapper(self, request: DRFRequest, *args: Any, **kwargs: Any):
+        def wrapper(
+            self,
+            request: DRFRequest,
+            *args: Any,
+            **kwargs: Any,
+        ) -> DRFResponse:
             pk = kwargs.get("pk", "")
 
             if not str(pk).isdigit():
                 return DRFResponse(
-                    data={"details": [_("%(entity)s ID must be a number.") % {
-                        "entity": entity_name,
-                    }]},
+                    data={
+                        "details": [
+                            _("%(entity)s ID must be a number.")
+                            % {"entity": entity_name}
+                        ]
+                    },
                     status=HTTP_400_BAD_REQUEST,
                 )
 
@@ -35,10 +52,14 @@ def find_queryset_object_by_query_pk(queryset, entity_name: str):
                 return DRFResponse(
                     data={
                         "details": [
-                            _("%(entity)s with ID %(pk)s hasn't been found.") % {
-                            "entity": entity_name,
-                            "pk": pk,
-                        }
+                            _(
+                                "%(entity)s with ID %(pk)s "
+                                "hasn't been found."
+                            )
+                            % {
+                                "entity": entity_name,
+                                "pk": pk,
+                            }
                         ]
                     },
                     status=HTTP_404_NOT_FOUND,
@@ -51,10 +72,18 @@ def find_queryset_object_by_query_pk(queryset, entity_name: str):
     return decorator
 
 
-def validate_serializer_data(serializer_class, many: bool = False):
-    def decorator(func: Callable):
+def validate_serializer_data(
+    serializer_class: type[BaseSerializer],
+    many: bool = False,
+) -> ViewDecorator:
+    def decorator(func: ViewCallable) -> ViewCallable:
         @wraps(func)
-        def wrapper(self, request: DRFRequest, *args: Any, **kwargs: Any):
+        def wrapper(
+            self,
+            request: DRFRequest,
+            *args: Any,
+            **kwargs: Any,
+        ) -> DRFResponse:
             if request.method in ("POST", "PUT", "PATCH"):
                 data = request.data
             else:
@@ -77,7 +106,9 @@ def validate_serializer_data(serializer_class, many: bool = False):
                 )
 
             kwargs["serializer"] = serializer
-            kwargs["validated_data"] = dict(serializer.validated_data)
+            kwargs["validated_data"] = dict(
+                serializer.validated_data
+            )
 
             return func(self, request, *args, **kwargs)
 
@@ -86,7 +117,7 @@ def validate_serializer_data(serializer_class, many: bool = False):
     return decorator
 
 
-def throttle(rate: str, key: str):
+def throttle(rate: str, key: str) -> ThrottleDecorator:
     """
     Limit the number of requests using django-ratelimit.
 
@@ -102,7 +133,7 @@ def throttle(rate: str, key: str):
 
     retry_after = "60" if rate.endswith("/m") else "1"
 
-    def decorator(func: Callable):
+    def decorator(func: ViewCallable) -> ThrottleCallable:
         group = f"{func.__module__}.{func.__qualname__}"
 
         @wraps(func)
@@ -111,9 +142,13 @@ def throttle(rate: str, key: str):
             key=key,
             rate=rate,
             method=ratelimit.ALL,
-            block=False
+            block=False,
         )
-        def wrapper(request, *args: Any, **kwargs: Any):
+        def wrapper(
+            request: HttpRequest | DRFRequest,
+            *args: Any,
+            **kwargs: Any,
+        ) -> DRFResponse | JsonResponse:
             if getattr(request, "limited", False):
                 response = JsonResponse(
                     {"detail": _("Request limit exceeded.")},

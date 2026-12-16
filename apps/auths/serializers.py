@@ -13,6 +13,12 @@ class UserSerializer(serializers.ModelSerializer):
         fields = ("id", "email", "first_name", "last_name")
         read_only_fields = ("id", "email")
 
+class UserListSerializer(UserSerializer):
+    events_count = serializers.IntegerField(read_only=True)
+
+    class Meta(UserSerializer.Meta):
+        fields = UserSerializer.Meta.fields + ("events_count",)
+
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True)
 
@@ -40,22 +46,77 @@ class LoginSerializer(serializers.Serializer):
         return attrs
 
 
-class UserProfileSerializer(serializers.ModelSerializer):
+class UserProfileReadSerializer(serializers.ModelSerializer):
+    user = UserSerializer(read_only=True)
+
     class Meta:
         model = UserProfile
         fields = (
-            "id", "user", "bio", "phone", "avatar_url",
-            "created_at", "updated_at",
+            "id",
+            "user",
+            "bio",
+            "phone",
+            "avatar_url",
+            "created_at",
+            "updated_at",
         )
-        read_only_fields = ("id", "user", "created_at", "updated_at")
+        read_only_fields = fields
 
 
-class OrganizationSerializer(serializers.ModelSerializer):
+class UserProfileWriteSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = UserProfile
+        fields = (
+            "id",
+            "user",
+            "bio",
+            "phone",
+            "avatar_url",
+            "created_at",
+            "updated_at",
+        )
+        read_only_fields = (
+            "id",
+            "user",
+            "created_at",
+            "updated_at",
+        )
+
+class OrganizationOwnerSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ("id", "first_name", "last_name")
+        read_only_fields = fields
+
+
+class OrganizationListSerializer(serializers.ModelSerializer):
+    owner = OrganizationOwnerSerializer(read_only=True)
+
     class Meta:
         model = Organization
         fields = (
-            "id", "name", "description", "owner",
-            "contact_email", "website", "created_at",
+            "id",
+            "name",
+            "description",
+            "owner",
+            "contact_email",
+            "website",
+            "created_at",
+        )
+        read_only_fields = fields
+
+
+class OrganizationWriteSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Organization
+        fields = (
+            "id",
+            "name",
+            "description",
+            "owner",
+            "contact_email",
+            "website",
+            "created_at",
         )
         read_only_fields = ("id", "owner", "created_at")
 

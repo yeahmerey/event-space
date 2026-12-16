@@ -4,6 +4,13 @@ from django.core.cache import cache
 from rest_framework.test import APITestCase
 from apps.auths.constants import ACCESS_TOKEN_HEADER, REFRESH_TOKEN_HEADER
 from rest_framework_simplejwt.tokens import RefreshToken
+from datetime import timedelta
+
+from django.utils import timezone
+
+from apps.categories.models import Category
+from apps.events.models import Event
+from apps.venues.models import Venue
 
 from apps.auths.models import Organization, User
 
@@ -109,3 +116,141 @@ class AuthsTests(APITestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(ACCESS_TOKEN_HEADER, response.headers)
         self.assertNotIn("access", response.data)
+
+    def test_organization_nested_owner(self) -> None:
+        organization = Organization.objects.create(
+            name="Test Organization",
+            description="Test description",
+            owner=self.user,
+            contact_email="org@example.com",
+            website="https://example.com",
+        )
+
+        response = self.client.get(
+            f"/api/auths/v1/organizations/{organization.pk}"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.data["owner"]["id"],
+            self.user.pk,
+        )
+        self.assertEqual(
+            response.data["owner"]["first_name"],
+            self.user.first_name,
+        )
+        self.assertNotIn("email", response.data["owner"])
+
+
+    def test_profile_read_and_write(self) -> None:
+        self.client.force_authenticate(self.user)
+
+        response = self.client.post(
+            "/api/auths/v1/profiles",
+            {
+                "bio": "My profile",
+                "phone": "+77001234567",
+                "avatar_url": "https://example.com/avatar.png",
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 201)
+        profile_id = response.data["id"]
+
+        profile_url = f"/api/auths/v1/profiles/{profile_id}"
+
+        response = self.client.get(profile_url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["user"]["id"], self.user.pk)
+
+        response = self.client.patch(
+            profile_url,
+            {"bio": "Updated profile"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["bio"], "Updated profile")
+
+
+    def test_user_filters(self) -> None:
+        self.user.is_staff = True
+        self.user.save(update_fields=["is_staff"])
+
+        inactive = User.objects.create_user(
+            email="inactive@example.com",
+            first_name="Inactive",
+            last_name="User",
+            password=PASSWORD,
+            is_active=False,
+        )
+
+        self.client.force_authenticate(self.user)
+
+        response = self.client.get(
+            USERS_URL,
+            {"search": "inactive", "is_active": "false"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["count"], 1)
+        self.assertEqual(
+            response.data["results"][0]["id"], inactive.pk
+        )
+
+
+    def test_organization_filters(self) -> None:
+        organization = Organization.objects.create(
+            name="Tech Events",
+            description="Test description",
+            owner=self.user,
+            contact_email="org@example.com",
+            website="https://example.com",
+        )
+
+        response = self.client.get(
+            "/api/auths/v1/organizations",
+            {"search": "tech", "owner": self.user.pk},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["count"], 1)
+        self.assertEqual(
+            response.data["results"][0]["id"], organization.pk
+        )
+
+
+    def test_user_events_count(self) -> None:
+        self.user.is_staff = True
+        self.user.save(update_fields=["is_staff"])
+
+        category = Category.objects.create(name="Technology")
+
+        venue = Venue.objects.create(
+            name="Conference Hall",
+            address="Abay 1",
+            city="Almaty",
+            capacity=100,
+        )
+
+        Event.objects.create(
+            title="Tech Conference",
+            description="Test event",
+            organizer=self.user,
+            category=category,
+            venue=venue,
+            starts_at=timezone.now() + timedelta(days=3),
+            capacity=50,
+            status=Event.Status.DRAFT,
+        )
+
+        self.client.force_authenticate(self.user)
+
+        response = self.client.get(USERS_URL)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.data["results"][0]["events_count"], 1
+        )
