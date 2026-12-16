@@ -2,12 +2,12 @@
 # Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
 # This file is distributed under the same license as the PACKAGE package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
-# 
+#
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 19:38+0500\n"
+"POT-Creation-Date: 2026-12-16 20:39+0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,39 +17,80 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n!=1);\n"
 
-#: .\apps.py:7 .\models.py:24
+#: .\apps\venues\apps.py:7 .\apps\venues\models.py:26
 msgid "Venues"
 msgstr "Алаңдар"
 
-#: .\models.py:10
+#: .\apps\venues\models.py:12
 msgid "Name"
 msgstr "Атауы"
 
-#: .\models.py:11
+#: .\apps\venues\models.py:13
 msgid "Address"
 msgstr "Мекенжайы"
 
-#: .\models.py:12
+#: .\apps\venues\models.py:14
 msgid "City"
 msgstr "Қала"
 
-#: .\models.py:15
+#: .\apps\venues\models.py:17
 msgid "Capacity"
 msgstr "Сыйымдылығы"
 
-#: .\models.py:19
+#: .\apps\venues\models.py:21
 msgid "Is active"
 msgstr "Белсенді"
 
-#: .\models.py:20
+#: .\apps\venues\models.py:22
 msgid "Created at"
 msgstr "Құрылған күні"
 
-#: .\models.py:23
+#: .\apps\venues\models.py:25
 msgid "Venue"
 msgstr "Алаң"
 
-#: .\views.py:78
+#: .\apps\venues\serializers.py:49
+msgid "Capacity must be at least 1."
+msgstr "Сыйымдылық кемінде 1 болуы керек"
+
+#: .\apps\venues\tasks.py:32
+#, python-format
+msgid "Venue deactivated: %(name)s"
+msgstr "Алаң өшірілді: %(name)s"
+
+#: .\apps\venues\tasks.py:35
+#, python-format
+msgid ""
+"The venue '%(name)s' has been deactivated. Please review your upcoming "
+"events."
+msgstr "«%(name)s» алаңы өшірілді. Алдағы іс-шараларыңызды тексеріңіз."
+
+#: .\apps\venues\tasks.py:99
+msgid "Venue occupancy report"
+msgstr "Алаңдардың жүктемесі туралы есеп"
+
+#: .\apps\venues\tasks.py:97
+#, python-format
+msgid ""
+"%(name)s (%(city)s): %(events)s events, planned capacity "
+"%(planned)s/%(capacity)s, load %(load)s%%"
+msgstr ""
+"%(name)s (%(city)s): іс-шаралар саны: %(events)s, жоспарланған "
+"сыйымдылық %(planned)s/%(capacity)s, жүктеме %(load)s%%"
+
+#: .\apps\venues\tasks.py:102
+msgid "No upcoming events in the next 7 days."
+msgstr "Алдағы 7 күнде іс-шаралар жоқ."
+
+#: .\apps\venues\views.py:80
+msgid "Invalid minimum capacity."
+msgstr "Ең аз сыйымдылық мәні жарамсыз."
+
+#: .\apps\venues\views.py:139
 #, python-format
 msgid "Venue '%(name)s' has been deactivated."
 msgstr "«%(name)s» алаңы өшірілді."
+
+#: .\apps\venues\views.py:204
+msgid "Cannot delete venue with existing events."
+msgstr "Іс-шаралары бар алаңды жою мүмкін емес."

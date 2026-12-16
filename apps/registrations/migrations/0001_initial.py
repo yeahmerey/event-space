@@ -18,11 +18,44 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name='Registration',
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('status', models.CharField(choices=[('active', 'Active'), ('cancelled', 'Cancelled'), ('attended', 'Attended')], default='active', max_length=20)),
+                (
+                    'id',
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name='ID',
+                    ),
+                ),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('active', 'Active'),
+                            ('cancelled', 'Cancelled'),
+                            ('attended', 'Attended'),
+                        ],
+                        default='active',
+                        max_length=20,
+                    ),
+                ),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('event', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='registrations', to='events.event')),
-                ('user', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='registrations', to=settings.AUTH_USER_MODEL)),
+                (
+                    'event',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='registrations',
+                        to='events.event',
+                    ),
+                ),
+                (
+                    'user',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='registrations',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
             options={
                 'ordering': ['-created_at'],
@@ -31,15 +64,46 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name='Ticket',
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('code', models.CharField(blank=True, max_length=20, unique=True)),
-                ('status', models.CharField(choices=[('valid', 'Valid'), ('used', 'Used'), ('void', 'Void')], default='valid', max_length=20)),
+                (
+                    'id',
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name='ID',
+                    ),
+                ),
+                (
+                    'code',
+                    models.CharField(blank=True, max_length=20, unique=True),
+                ),
+                (
+                    'status',
+                    models.CharField(
+                        choices=[
+                            ('valid', 'Valid'),
+                            ('used', 'Used'),
+                            ('void', 'Void'),
+                        ],
+                        default='valid',
+                        max_length=20,
+                    ),
+                ),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('registration', models.OneToOneField(on_delete=django.db.models.deletion.PROTECT, related_name='ticket', to='registrations.registration')),
+                (
+                    'registration',
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name='ticket',
+                        to='registrations.registration',
+                    ),
+                ),
             ],
         ),
         migrations.AddConstraint(
             model_name='registration',
-            constraint=models.UniqueConstraint(fields=('user', 'event'), name='unique_user_event_registration'),
+            constraint=models.UniqueConstraint(
+                fields=('user', 'event'), name='unique_user_event_registration'
+            ),
         ),
     ]

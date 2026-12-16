@@ -7,17 +7,13 @@ from django.core.mail import send_mail
 from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 
-from apps.auths.models import User
+from apps.abstracts.helpers import user_language
 from apps.events.models import Event
 from apps.registrations.models import Registration
 
 REMINDER_DAYS_AHEAD = 1
 DATE_FORMAT = "%d.%m.%Y"
 TIME_FORMAT = "%H:%M"
-
-
-def user_language(user: User) -> str:
-    return getattr(user, "preferred_language", "") or settings.LANGUAGE_CODE
 
 
 def get_registration(registration_id: int) -> Registration | None:
@@ -58,10 +54,14 @@ def send_ticket_email(registration_id: int) -> str:
     data = event_data(registration)
     with translation.override(user_language(registration.user)):
         subject = _('Your ticket for "%(event)s"') % data
-        message = _(
-            'You are registered for "%(event)s" on %(date)s at %(time)s.\n\n'
-            "Your ticket code: %(code)s"
-        ) % data
+        message = (
+            _(
+                'You are registered for "%(event)s" '
+                "on %(date)s at %(time)s.\n\n"
+                "Your ticket code: %(code)s"
+            )
+            % data
+        )
 
     send_registration_email(registration, subject, message)
     return f"Ticket email sent for registration {registration_id}"
@@ -76,11 +76,14 @@ def send_cancellation_email(registration_id: int) -> str:
     data = event_data(registration)
     with translation.override(user_language(registration.user)):
         subject = _('Registration cancelled for "%(event)s"') % data
-        message = _(
-            'Your registration for "%(event)s" on %(date)s at %(time)s '
-            "has been cancelled.\n\n"
-            "Ticket %(code)s is no longer valid."
-        ) % data
+        message = (
+            _(
+                'Your registration for "%(event)s" on %(date)s at %(time)s '
+                "has been cancelled.\n\n"
+                "Ticket %(code)s is no longer valid."
+            )
+            % data
+        )
 
     send_registration_email(registration, subject, message)
     return f"Cancellation email sent for registration {registration_id}"
@@ -102,10 +105,14 @@ def send_event_reminders() -> str:
         data = event_data(registration)
         with translation.override(user_language(registration.user)):
             subject = _('Reminder: "%(event)s" is tomorrow') % data
-            message = _(
-                'You are registered for "%(event)s" on %(date)s at %(time)s.\n\n'
-                "Your ticket code: %(code)s"
-            ) % data
+            message = (
+                _(
+                    'You are registered for "%(event)s" '
+                    "on %(date)s at %(time)s.\n\n"
+                    "Your ticket code: %(code)s"
+                )
+                % data
+            )
 
         send_registration_email(registration, subject, message)
         sent += 1

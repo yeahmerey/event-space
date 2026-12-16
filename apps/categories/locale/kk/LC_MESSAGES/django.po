@@ -2,12 +2,12 @@
 # Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
 # This file is distributed under the same license as the PACKAGE package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
-# 
+#
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 19:38+0500\n"
+"POT-Creation-Date: 2026-12-16 20:39+0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,26 +17,36 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n!=1);\n"
 
-#: .\admin.py:60 .\models.py:21
+#: .\apps\categories\admin.py:63 .\apps\categories\models.py:22
 msgid "Description"
 msgstr "Сипаттама"
 
-#: .\apps.py:7 .\models.py:27
+#: .\apps\categories\apps.py:7 .\apps\categories\models.py:28
 msgid "Categories"
 msgstr "Санаттар"
 
-#: .\models.py:10
+#: .\apps\categories\models.py:11
 msgid "Name"
 msgstr "Атауы"
 
-#: .\models.py:15
+#: .\apps\categories\models.py:16
 msgid "Slug"
 msgstr "Слаг"
 
-#: .\models.py:26
+#: .\apps\categories\models.py:27
 msgid "Category"
 msgstr "Санат"
 
-#: .\views.py:51
+#: .\apps\categories\tasks.py:27
+#, python-format
+msgid "New category: %(name)s"
+msgstr "Жаңа санат: %(name)s"
+
+#: .\apps\categories\tasks.py:31
+#, python-format
+msgid "A new event category has been created: %(name)s"
+msgstr "Жаңа іс-шара санаты құрылды: %(name)s"
+
+#: .\apps\categories\views.py:94
 msgid "Cannot delete category because it is associated with existing events."
 msgstr "Санатты жою мүмкін емес, себебі ол бар іс-шаралармен байланысты."

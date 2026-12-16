@@ -14,6 +14,7 @@ from apps.venues.models import Venue
 
 from .models import Event, EventImage, EventSchedule
 from .serializers import EventListSerializer
+from .tasks import complete_past_events
 from .views import EventViewSet
 
 urlpatterns = [
@@ -226,4 +227,52 @@ class EventTests(TestCase):
         self.assertEqual(item["venue"]["id"], self.venue.pk)
         self.assertEqual(item["organizer"]["id"], self.organizer.pk)
         self.assertEqual(item["registrations_count"], 1)
+        self.assertEqual(item["free_seats"], self.event.capacity - 1)
+
+    def test_past_event_without_schedule_is_completed(self) -> None:
+        Event.objects.filter(pk=self.event.pk).update(
+            starts_at=timezone.now() - timedelta(days=1),
+        )
+
+        count = complete_past_events()
+
+        self.assertEqual(count, 1)
+        self.event.refresh_from_db()
+        self.assertEqual(self.event.status, Event.Status.COMPLETED)
+
+    def test_api_public_list_is_cached_and_invalidated(self) -> None:
+        cache.clear()
+        self.addCleanup(cache.clear)
+
+        client = APIClient()
+        url = reverse("events-api:event-list")
+
+        first = client.get(url)
+        self.assertEqual(first.status_code, 200)
+
+        with self.assertNumQueries(0):
+            second = client.get(url)
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(second.data, first.data)
+
+        with self.captureOnCommitCallbacks(execute=True):
+            self.event.title = "Updated Conference"
+            self.event.save()
+
+        third = client.get(url)
+        self.assertEqual(
+            third.data["results"][0]["title"], "Updated Conference",
+        )
+
+    def test_cached_counts_and_filter(self) -> None:
+        cache.clear()
+        self.addCleanup(cache.clear)
+        client = APIClient()
+        url = reverse("events-api:event-list")
+        first = client.get(url).data["results"][0]
+        self.assertEqual(first["registrations_count"], 0)
+        self.assertEqual(client.get(url, {"venue": "x"}).status_code, 400)
+        with self.captureOnCommitCallbacks(execute=True):
+            Registration.objects.create(user=self.organizer, event=self.event)
+        item = client.get(url).data["results"][0]
         self.assertEqual(item["free_seats"], self.event.capacity - 1)

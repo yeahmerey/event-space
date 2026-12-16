@@ -1,10 +1,23 @@
-# from pathlib import Path
-
 import os
 
-from settings.conf import *
 from django.utils.translation import gettext_lazy as _
-# Build paths inside the project like this: BASE_DIR / 'subdir'.
+
+from settings import conf
+
+
+SECRET_KEY = conf.SECRET_KEY
+ENV_ID = conf.ENV_ID
+
+REDIS_HOST = conf.REDIS_HOST
+REDIS_PORT = conf.REDIS_PORT
+REDIS_DB = conf.REDIS_DB
+
+REST_FRAMEWORK = conf.REST_FRAMEWORK
+SIMPLE_JWT = conf.SIMPLE_JWT
+
+ACCESS_TOKEN_LIFETIME = conf.ACCESS_TOKEN_LIFETIME
+REFRESH_TOKEN_LIFETIME = conf.REFRESH_TOKEN_LIFETIME
+
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT_URLCONF = 'settings.urls'
 WSGI_APPLICATION = 'settings.wsgi.application'
@@ -15,7 +28,6 @@ AUTH_USER_MODEL = 'auths.User'
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-
 
 
 # Application definition
@@ -32,7 +44,7 @@ DJANGO_AND_THIRD_PARTY_APPS = [
 
 PROJECT_APPS = [
     'apps.auths.apps.AuthsConfig',
-    'apps.categories', 
+    'apps.categories',
     'apps.venues',
     'apps.registrations',
     'apps.events',
@@ -44,12 +56,12 @@ INSTALLED_APPS = DJANGO_AND_THIRD_PARTY_APPS + PROJECT_APPS
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
-    'django.middleware.locale.LocaleMiddleware', 
+    'django.middleware.locale.LocaleMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
 
-    'apps.auths.middlewares.UserLanguageMiddleware', 
+    'apps.auths.middlewares.UserLanguageMiddleware',
 
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
@@ -82,25 +94,35 @@ CACHES = {
 }
 
 
-
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
 
 AUTH_PASSWORD_VALIDATORS = [
     {
-        'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
+        "NAME": (
+            "django.contrib.auth.password_validation."
+            "UserAttributeSimilarityValidator"
+        ),
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+        "NAME": (
+            "django.contrib.auth.password_validation."
+            "MinimumLengthValidator"
+        ),
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
+        "NAME": (
+            "django.contrib.auth.password_validation."
+            "CommonPasswordValidator"
+        ),
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
+        "NAME": (
+            "django.contrib.auth.password_validation."
+            "NumericPasswordValidator"
+        ),
     },
 ]
-
 
 # Internationalization
 # https://docs.djangoproject.com/en/6.1/topics/i18n/
@@ -108,9 +130,9 @@ AUTH_PASSWORD_VALIDATORS = [
 LANGUAGE_CODE = 'en'
 
 LANGUAGES = [
-    ('en', _('English')), 
-    ('ru', _('Russian')), 
-    ('kk', _('Kazakh')), 
+    ('en', _('English')),
+    ('ru', _('Russian')),
+    ('kk', _('Kazakh')),
 ]
 
 TIME_ZONE = 'UTC'
@@ -147,6 +169,7 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
-

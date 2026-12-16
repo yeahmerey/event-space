@@ -1,16 +1,16 @@
-import os 
+import os
 
 from celery import Celery
 from settings.conf import ENV_ID
 from celery.schedules import crontab
 os.environ.setdefault(
-    "DJANGO_SETTINGS_MODULE", 
+    "DJANGO_SETTINGS_MODULE",
     f"settings.env.{ENV_ID}"
 )
 
 app = Celery("event-space")
 app.config_from_object(
-    "django.conf:settings", 
+    "django.conf:settings",
     namespace="CELERY"
 )
 app.autodiscover_tasks()
@@ -31,5 +31,13 @@ app.conf.beat_schedule = {
     "send-event-reminders-every-day": {
         "task": "apps.registrations.tasks.send_event_reminders",
         "schedule": crontab(hour=10, minute=0),
+    },
+    "complete-past-events-every-5-minutes": {
+        "task": "apps.events.tasks.complete_past_events",
+        "schedule": crontab(minute="*/5")
+    },
+    "ask-for-review-every-day": {
+        "task": "apps.reviews.tasks.ask_for_reviews_for_yesterdays_events",
+        "schedule": crontab(hour=11, minute=0),
     },
 }

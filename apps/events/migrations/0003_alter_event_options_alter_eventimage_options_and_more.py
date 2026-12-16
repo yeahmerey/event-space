@@ -21,6 +21,7 @@ class Migration(migrations.Migration):
         migrations.AlterModelOptions(
             name="eventimage",
             options={
+                "ordering": ["id"],
                 "verbose_name": "event image",
                 "verbose_name_plural": "event images",
             },

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 18:59+0500\n"
+"POT-Creation-Date: 2026-12-16 22:05+0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16,6 +16,18 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n!=1);\n"
+
+#: admin.py:28
+msgid "Registration"
+msgstr "Тіркелу"
+
+#: admin.py:29 admin.py:42
+msgid "Dates"
+msgstr "Күндер"
+
+#: admin.py:41
+msgid "Ticket"
+msgstr "Билет"
 
 #: apps.py:8
 msgid "Registrations"
@@ -93,12 +105,20 @@ msgstr "билет"
 msgid "tickets"
 msgstr "билеттер"
 
-#: tasks.py:60
+#: permissions.py:13
+msgid "Only the owner or staff can manage this registration."
+msgstr "Бұл тіркелуді тек оның иесі немесе қызметкер басқара алады."
+
+#: permissions.py:31
+msgid "Only the event organizer can manage this ticket."
+msgstr "Бұл билетті тек іс-шара ұйымдастырушысы басқара алады."
+
+#: tasks.py:56
 #, python-format
 msgid "Your ticket for \"%(event)s\""
 msgstr "«%(event)s» іс-шарасына билетіңіз"
 
-#: tasks.py:62 tasks.py:106
+#: tasks.py:58 tasks.py:102
 #, python-format
 msgid ""
 "You are registered for \"%(event)s\" on %(date)s at %(time)s.\n"
@@ -109,12 +129,12 @@ msgstr ""
 "\n"
 "Билет коды: %(code)s"
 
-#: tasks.py:78
+#: tasks.py:74
 #, python-format
 msgid "Registration cancelled for \"%(event)s\""
 msgstr "«%(event)s» іс-шарасына тіркелу тоқтатылды"
 
-#: tasks.py:80
+#: tasks.py:76
 #, python-format
 msgid ""
 "Your registration for \"%(event)s\" on %(date)s at %(time)s has been "
@@ -126,15 +146,19 @@ msgstr ""
 "\n"
 "%(code)s билеті енді жарамсыз."
 
-#: tasks.py:104
+#: tasks.py:100
 #, python-format
 msgid "Reminder: \"%(event)s\" is tomorrow"
 msgstr "Еске салу: «%(event)s» ертең өтеді"
 
-#: views.py:39
+#: views.py:45
 msgid "Only an active registration can be cancelled."
 msgstr "Тек белсенді тіркелуден бас тартуға болады."
 
-#: views.py:40
+#: views.py:46
 msgid "This ticket is not valid (already used or void)."
 msgstr "Билет жарамсыз (пайдаланылған немесе жойылған)."
+
+#: views.py:50
+msgid "Published event not found."
+msgstr "Жарияланған іс-шара табылмады."

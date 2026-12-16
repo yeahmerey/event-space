@@ -1,10 +1,10 @@
-from django.shortcuts import render
-
 from typing import Any
 import secrets
+from apps.auths.constants import ACCESS_TOKEN_HEADER, REFRESH_TOKEN_HEADER
+from rest_framework_simplejwt.views import TokenRefreshView
 
 from django.utils.translation import gettext_lazy as _
-from django.db.models import ProtectedError, QuerySet
+from django.db.models import Count, ProtectedError, QuerySet, Q
 from django.utils.decorators import method_decorator
 from rest_framework import mixins
 from rest_framework.decorators import action
@@ -35,12 +35,15 @@ from apps.auths.permissions import (
 from apps.auths.serializers import (
     LanguageSerializer,
     LoginSerializer,
-    OrganizationSerializer,
+    OrganizationListSerializer,
+    OrganizationWriteSerializer,
     PasswordResetConfirmSerializer,
     PasswordResetRequestSerializer,
     RegisterSerializer,
-    UserProfileSerializer,
+    UserProfileReadSerializer,
+    UserProfileWriteSerializer,
     UserSerializer,
+    UserListSerializer,
 )
 from apps.auths.tasks import send_password_reset_email, send_welcome_email
 from apps.auths.caches import (
@@ -89,14 +92,16 @@ class UserViewSet(
     def login(self, request: Request) -> Response:
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+
         user = serializer.validated_data["user"]
         refresh = RefreshToken.for_user(user)
+
         return Response(
-            {
-                "refresh": str(refresh),
-                "access": str(refresh.access_token),
-                "user": UserSerializer(user).data,
-            }
+            data=UserSerializer(user).data,
+            headers={
+                ACCESS_TOKEN_HEADER: str(refresh.access_token),
+                REFRESH_TOKEN_HEADER: str(refresh),
+            },
         )
 
     @action(detail=False, methods=["get", "patch"])
@@ -130,7 +135,9 @@ class UserViewSet(
             code = f"{secrets.randbelow(10 ** 6):06d}"
             PasswordResetOTPCacheAccessor.set(user.pk, code)
             send_password_reset_email.delay(user.pk, code)
-        return Response({"detail": _("If the account exists, a code was sent.")})
+        return Response(
+            {"detail": _("If the account exists, a code was sent.")}
+        )
 
     @action(
         detail=False, methods=["post"], url_path="password-reset/confirm"
@@ -167,26 +174,135 @@ class UserViewSet(
             )
         return Response(status=HTTP_204_NO_CONTENT)
 
+    def get_queryset(self) -> QuerySet[User]:
+        queryset = super().get_queryset()
+
+        if self.action != "list":
+            return queryset
+
+        search = self.request.query_params.get("search", "").strip()
+        is_active = self.request.query_params.get("is_active")
+
+        if search:
+            queryset = queryset.filter(
+                Q(email__icontains=search)
+                | Q(first_name__icontains=search)
+                | Q(last_name__icontains=search)
+            )
+
+        if is_active is not None:
+            value = is_active.lower()
+
+            if value in ("true", "1"):
+                queryset = queryset.filter(is_active=True)
+            elif value in ("false", "0"):
+                queryset = queryset.filter(is_active=False)
+            else:
+                raise ValidationError({
+                    "is_active": _("Use true or false.")
+                })
+
+        return queryset.annotate(
+            events_count=Count("organized_events")
+        )
+
+    def get_serializer_class(self) -> type[BaseSerializer]:
+        if self.action == "list":
+            return UserListSerializer
+
+        return UserSerializer
+
 
 class UserProfileViewSet(ModelViewSet):
-    serializer_class = UserProfileSerializer
+    serializer_class = UserProfileReadSerializer
     permission_classes = [IsAuthenticated]
 
+    def get_serializer_class(self) -> type[BaseSerializer]:
+        if self.action in (
+            "create",
+            "update",
+            "partial_update",
+        ):
+            return UserProfileWriteSerializer
+
+        return UserProfileReadSerializer
+
     def get_queryset(self) -> QuerySet[UserProfile]:
-        return UserProfile.objects.filter(
-            user=self.request.user
-        ).order_by("id")
+        return (
+            UserProfile.objects
+            .select_related("user")
+            .filter(user=self.request.user)
+            .order_by("id")
+        )
 
     def perform_create(self, serializer: BaseSerializer) -> None:
         if self.get_queryset().exists():
-            raise ValidationError({"detail": _("Profile already exists.")})
+            raise ValidationError(
+                {"detail": _("Profile already exists.")}
+            )
+
         serializer.save(user=self.request.user)
 
 
 class OrganizationViewSet(ModelViewSet):
-    queryset = Organization.objects.order_by("id")
-    serializer_class = OrganizationSerializer
+    queryset = Organization.objects.select_related(
+        "owner"
+    ).order_by("id")
+
+    serializer_class = OrganizationListSerializer
     permission_classes = [IsOrganizationOwnerOrReadOnly]
+
+    def get_serializer_class(self) -> type[BaseSerializer]:
+        if self.action in (
+            "create",
+            "update",
+            "partial_update",
+        ):
+            return OrganizationWriteSerializer
+
+        return OrganizationListSerializer
 
     def perform_create(self, serializer: BaseSerializer) -> None:
         serializer.save(owner=self.request.user)
+
+    def get_queryset(self) -> QuerySet[Organization]:
+        queryset = super().get_queryset()
+
+        if self.action != "list":
+            return queryset
+
+        search = self.request.query_params.get("search", "").strip()
+        owner = self.request.query_params.get("owner")
+
+        if search:
+            queryset = queryset.filter(
+                name__icontains=search
+            )
+
+        if owner is not None:
+            try:
+                owner_id = int(owner)
+
+                if not 1 <= owner_id <= 2**63 - 1:
+                    raise ValueError
+
+            except ValueError:
+                raise ValidationError({
+                    "owner": _("Invalid owner ID.")
+                })
+
+            queryset = queryset.filter(owner_id=owner_id)
+
+        return queryset
+
+
+class CustomTokenRefreshView(TokenRefreshView):
+
+    def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        response = super().post(request, *args, **kwargs)
+
+        if response.status_code == 200:
+            access_token = response.data.pop("access")
+            response[ACCESS_TOKEN_HEADER] = access_token
+
+        return response

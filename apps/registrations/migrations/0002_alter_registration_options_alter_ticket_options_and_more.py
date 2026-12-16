@@ -16,50 +16,96 @@ class Migration(migrations.Migration):
     operations = [
         migrations.AlterModelOptions(
             name='registration',
-            options={'ordering': ['-created_at'], 'verbose_name': 'registration', 'verbose_name_plural': 'registrations'},
+            options={
+                'ordering': ['-created_at'],
+                'verbose_name': 'registration',
+                'verbose_name_plural': 'registrations',
+            },
         ),
         migrations.AlterModelOptions(
             name='ticket',
-            options={'verbose_name': 'ticket', 'verbose_name_plural': 'tickets'},
+            options={
+                'verbose_name': 'ticket',
+                'verbose_name_plural': 'tickets',
+            },
         ),
         migrations.AlterField(
             model_name='registration',
             name='created_at',
-            field=models.DateTimeField(auto_now_add=True, verbose_name='created at'),
+            field=models.DateTimeField(
+                auto_now_add=True, verbose_name='created at'
+            ),
         ),
         migrations.AlterField(
             model_name='registration',
             name='event',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='registrations', to='events.event', verbose_name='event'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='registrations',
+                to='events.event',
+                verbose_name='event',
+            ),
         ),
         migrations.AlterField(
             model_name='registration',
             name='status',
-            field=models.CharField(choices=[('active', 'Active'), ('cancelled', 'Cancelled'), ('attended', 'Attended')], default='active', max_length=20, verbose_name='status'),
+            field=models.CharField(
+                choices=[
+                    ('active', 'Active'),
+                    ('cancelled', 'Cancelled'),
+                    ('attended', 'Attended'),
+                ],
+                default='active',
+                max_length=20,
+                verbose_name='status',
+            ),
         ),
         migrations.AlterField(
             model_name='registration',
             name='user',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='registrations', to=settings.AUTH_USER_MODEL, verbose_name='user'),
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='registrations',
+                to=settings.AUTH_USER_MODEL,
+                verbose_name='user',
+            ),
         ),
         migrations.AlterField(
             model_name='ticket',
             name='code',
-            field=models.CharField(blank=True, max_length=20, unique=True, verbose_name='code'),
+            field=models.CharField(
+                blank=True, max_length=20, unique=True, verbose_name='code'
+            ),
         ),
         migrations.AlterField(
             model_name='ticket',
             name='created_at',
-            field=models.DateTimeField(auto_now_add=True, verbose_name='created at'),
+            field=models.DateTimeField(
+                auto_now_add=True, verbose_name='created at'
+            ),
         ),
         migrations.AlterField(
             model_name='ticket',
             name='registration',
-            field=models.OneToOneField(on_delete=django.db.models.deletion.PROTECT, related_name='ticket', to='registrations.registration', verbose_name='registration'),
+            field=models.OneToOneField(
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name='ticket',
+                to='registrations.registration',
+                verbose_name='registration',
+            ),
         ),
         migrations.AlterField(
             model_name='ticket',
             name='status',
-            field=models.CharField(choices=[('valid', 'Valid'), ('used', 'Used'), ('void', 'Void')], default='valid', max_length=20, verbose_name='status'),
+            field=models.CharField(
+                choices=[
+                    ('valid', 'Valid'),
+                    ('used', 'Used'),
+                    ('void', 'Void'),
+                ],
+                default='valid',
+                max_length=20,
+                verbose_name='status',
+            ),
         ),
     ]

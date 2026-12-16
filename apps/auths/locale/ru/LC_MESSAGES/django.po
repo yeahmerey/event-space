@@ -1,165 +1,180 @@
-# SOME DESCRIPTIVE TITLE.
-# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
-# This file is distributed under the same license as the PACKAGE package.
-# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
-#
-#, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: PACKAGE VERSION\n"
+"Project-Id-Version: Event Space\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 02:00+0500\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"Language: \n"
+"POT-Creation-Date: 2026-12-16 20:39+0500\n"
+"PO-Revision-Date: 2026-12-16 20:39+0500\n"
+"Last-Translator: Event Space\n"
+"Language-Team: ru\n"
+"Language: ru\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || "
 "(n%100>=11 && n%100<=14)? 2 : 3);\n"
-#: .\apps.py:7
+
+#: apps/auths/admin.py:25
+msgid "Personal information"
+msgstr "Личная информация"
+
+#: apps/auths/admin.py:32
+msgid "Permissions"
+msgstr "Права доступа"
+
+#: apps/auths/admin.py:41
+msgid "Dates"
+msgstr "Даты"
+
+#: apps/auths/apps.py:7
 msgid "Authentication"
-msgstr ""
+msgstr "Аутентификация"
 
-#: .\models.py:31
+#: apps/auths/models.py:31
 msgid "Email field is required"
-msgstr ""
+msgstr "Укажите адрес электронной почты"
 
-#: .\models.py:85
+#: apps/auths/models.py:85
 msgid "email"
-msgstr ""
+msgstr "электронная почта"
 
-#: .\models.py:86
+#: apps/auths/models.py:86
 msgid "first name"
-msgstr ""
+msgstr "имя"
 
-#: .\models.py:87
+#: apps/auths/models.py:87
 msgid "last name"
-msgstr ""
+msgstr "фамилия"
 
-#: .\models.py:88
+#: apps/auths/models.py:88
 msgid "active"
-msgstr ""
+msgstr "активен"
 
-#: .\models.py:89
+#: apps/auths/models.py:89
 msgid "staff status"
-msgstr ""
+msgstr "доступ к панели администратора"
 
-#: .\models.py:91
+#: apps/auths/models.py:91
 msgid "preferred language"
-msgstr ""
+msgstr "предпочитаемый язык"
 
-#: .\models.py:103 .\models.py:115
+#: apps/auths/models.py:103 apps/auths/models.py:115
 msgid "user"
-msgstr ""
+msgstr "пользователь"
 
-#: .\models.py:104
+#: apps/auths/models.py:104
 msgid "users"
-msgstr ""
+msgstr "пользователи"
 
-#: .\models.py:117
+#: apps/auths/models.py:117
 msgid "bio"
-msgstr ""
+msgstr "о себе"
 
-#: .\models.py:118
+#: apps/auths/models.py:118
 msgid "phone"
-msgstr ""
+msgstr "телефон"
 
-#: .\models.py:119
+#: apps/auths/models.py:119
 msgid "avatar URL"
-msgstr ""
+msgstr "ссылка на аватар"
 
-#: .\models.py:120 .\models.py:139
+#: apps/auths/models.py:120 apps/auths/models.py:142
 msgid "created at"
-msgstr ""
+msgstr "дата создания"
 
-#: .\models.py:121
+#: apps/auths/models.py:121
 msgid "updated at"
-msgstr ""
+msgstr "дата обновления"
 
-#: .\models.py:124
+#: apps/auths/models.py:124
 msgid "user profile"
-msgstr ""
+msgstr "профиль пользователя"
 
-#: .\models.py:125
+#: apps/auths/models.py:125
 msgid "user profiles"
-msgstr ""
+msgstr "профили пользователей"
 
-#: .\models.py:129
+#: apps/auths/models.py:132
 msgid "name"
-msgstr ""
+msgstr "название"
 
-#: .\models.py:130
+#: apps/auths/models.py:133
 msgid "description"
-msgstr ""
+msgstr "описание"
 
-#: .\models.py:135
+#: apps/auths/models.py:138
 msgid "owner"
-msgstr ""
+msgstr "владелец"
 
-#: .\models.py:137
+#: apps/auths/models.py:140
 msgid "contact email"
-msgstr ""
+msgstr "электронная почта для связи"
 
-#: .\models.py:138
+#: apps/auths/models.py:141
 msgid "website"
-msgstr ""
+msgstr "веб-сайт"
 
-#: .\models.py:142
+#: apps/auths/models.py:145
 msgid "organization"
-msgstr ""
+msgstr "организация"
 
-#: .\models.py:143
+#: apps/auths/models.py:146
 msgid "organizations"
-msgstr ""
+msgstr "организации"
 
-#: .\serializers.py:38
+#: apps/auths/serializers.py:44
 msgid "Invalid email or password."
-msgstr ""
+msgstr "Неверный адрес электронной почты или пароль."
 
-#: .\tasks.py:22
+#: apps/auths/tasks.py:22
 msgid "Welcome to Event Space"
-msgstr ""
+msgstr "Добро пожаловать в Event Space!"
 
-#: .\tasks.py:23
+#: apps/auths/tasks.py:23
 msgid "Your account has been created."
-msgstr ""
+msgstr "Ваша учётная запись создана."
 
-#: .\tasks.py:35
+#: apps/auths/tasks.py:35
 msgid "Password reset code"
-msgstr ""
+msgstr "Код для сброса пароля"
 
-#: .\tasks.py:36
+#: apps/auths/tasks.py:36
 #, python-format
 msgid "Your code: %(code)s. It is valid for 5 minutes."
-msgstr ""
+msgstr "Ваш код: %(code)s. Он действует 5 минут."
 
-#: .\tasks.py:49
+#: apps/auths/tasks.py:49
 msgid "Complete your profile"
-msgstr ""
+msgstr "Заполните профиль"
 
-#: .\tasks.py:50
+#: apps/auths/tasks.py:50
 msgid "Please fill in your Event Space profile."
-msgstr ""
+msgstr "Пожалуйста, заполните свой профиль в Event Space."
 
-#: .\views.py:133
+#: apps/auths/views.py:140
 msgid "If the account exists, a code was sent."
-msgstr ""
+msgstr "Если учётная запись существует, код отправлен."
 
-#: .\views.py:150
+#: apps/auths/views.py:157
 msgid "Invalid or expired code."
-msgstr ""
+msgstr "Код неверен или срок его действия истёк."
 
-#: .\views.py:156
+#: apps/auths/views.py:163
 msgid "Password has been changed."
-msgstr ""
+msgstr "Пароль изменён."
 
-#: .\views.py:165
+#: apps/auths/views.py:172
 msgid "User owns related objects."
-msgstr ""
+msgstr "Пользователь владеет связанными объектами."
 
-#: .\views.py:182
+#: apps/auths/views.py:202
+msgid "Use true or false."
+msgstr "Укажите true или false."
+
+#: apps/auths/views.py:241
 msgid "Profile already exists."
-msgstr ""
+msgstr "Профиль уже существует."
+
+#: apps/auths/views.py:291
+msgid "Invalid owner ID."
+msgstr "Неверный идентификатор владельца."

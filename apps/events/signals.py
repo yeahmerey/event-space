@@ -4,6 +4,8 @@ from django.db import transaction
 from django.db.models.signals import post_delete, post_save, pre_save
 from django.dispatch import receiver
 
+from apps.registrations.models import Registration
+
 from .caches import invalidate_public_events
 from .models import Event
 
@@ -68,4 +70,11 @@ def event_deleted(
     using: str,
     **kwargs: Any,
 ) -> None:
+    transaction.on_commit(invalidate_public_events, using=using)
+
+
+@receiver(post_save, sender=Registration)
+@receiver(post_delete, sender=Registration)
+def registration_changed(sender: type[Registration], using: str,
+                         **kwargs: Any) -> None:
     transaction.on_commit(invalidate_public_events, using=using)

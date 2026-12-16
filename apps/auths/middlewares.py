@@ -21,7 +21,7 @@ class UserLanguageMiddleware:
         self.jwt_authentication = JWTAuthentication()
 
     def get_user(self, request):
-        # Session users (Django admin) are resolved by AuthenticationMiddleware.
+        # AuthenticationMiddleware resolves session users.
         if request.user.is_authenticated:
             return request.user
 

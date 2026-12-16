@@ -1,5 +1,8 @@
+from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Count, F, ProtectedError, Q, QuerySet
+from django.utils import timezone
+from django.utils.translation import get_language
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
 from rest_framework import mixins, serializers, status, viewsets
@@ -11,6 +14,7 @@ from rest_framework.response import Response
 from apps.abstracts.decorators import throttle
 from apps.registrations.models import Registration
 
+from .caches import public_events_version
 from .models import Event
 from .permissions import IsOrganizerOrReadOnly
 from .serializers import (
@@ -115,6 +119,26 @@ class EventViewSet(viewsets.ModelViewSet):
                 queryset = queryset.filter(**{lookups[name]: value})
 
         return queryset.order_by("-starts_at", "-pk")
+
+    def list(self, request, *args, **kwargs) -> Response:
+        params = request.query_params
+        if set(params) - {"page", "page_size"}:
+            return super().list(request, *args, **kwargs)
+
+        key = (
+            f"events:public:list:v2:{public_events_version()}:"
+            f"{get_language()}:{timezone.get_current_timezone_name()}:"
+            f"{params.get('page', 1)}:{params.get('page_size', '')}"
+        )
+        data = cache.get(key)
+
+        if data is None:
+            response = super().list(request, *args, **kwargs)
+            if response.status_code == status.HTTP_200_OK:
+                cache.set(key, response.data, timeout=120)
+            return response
+
+        return Response(data)
 
     def perform_create(self, serializer) -> None:
         serializer.save(organizer=self.request.user)

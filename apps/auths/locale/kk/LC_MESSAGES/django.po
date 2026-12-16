@@ -1,163 +1,178 @@
-# SOME DESCRIPTIVE TITLE.
-# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
-# This file is distributed under the same license as the PACKAGE package.
-# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
-#
-#, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: PACKAGE VERSION\n"
+"Project-Id-Version: Event Space\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 02:00+0500\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"Language: \n"
+"POT-Creation-Date: 2026-12-16 20:39+0500\n"
+"PO-Revision-Date: 2026-12-16 20:39+0500\n"
+"Last-Translator: Event Space\n"
+"Language-Team: kk\n"
+"Language: kk\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n!=1);\n"
-#: .\apps.py:7
+
+#: apps/auths/admin.py:25
+msgid "Personal information"
+msgstr "Жеке ақпарат"
+
+#: apps/auths/admin.py:32
+msgid "Permissions"
+msgstr "Қол жеткізу құқықтары"
+
+#: apps/auths/admin.py:41
+msgid "Dates"
+msgstr "Күндер"
+
+#: apps/auths/apps.py:7
 msgid "Authentication"
-msgstr ""
+msgstr "Аутентификация"
 
-#: .\models.py:31
+#: apps/auths/models.py:31
 msgid "Email field is required"
-msgstr ""
+msgstr "Электрондық пошта мекенжайын көрсетіңіз"
 
-#: .\models.py:85
+#: apps/auths/models.py:85
 msgid "email"
-msgstr ""
+msgstr "электрондық пошта"
 
-#: .\models.py:86
+#: apps/auths/models.py:86
 msgid "first name"
-msgstr ""
+msgstr "аты"
 
-#: .\models.py:87
+#: apps/auths/models.py:87
 msgid "last name"
-msgstr ""
+msgstr "тегі"
 
-#: .\models.py:88
+#: apps/auths/models.py:88
 msgid "active"
-msgstr ""
+msgstr "белсенді"
 
-#: .\models.py:89
+#: apps/auths/models.py:89
 msgid "staff status"
-msgstr ""
+msgstr "әкімші панеліне кіру құқығы"
 
-#: .\models.py:91
+#: apps/auths/models.py:91
 msgid "preferred language"
-msgstr ""
+msgstr "таңдаулы тіл"
 
-#: .\models.py:103 .\models.py:115
+#: apps/auths/models.py:103 apps/auths/models.py:115
 msgid "user"
-msgstr ""
+msgstr "пайдаланушы"
 
-#: .\models.py:104
+#: apps/auths/models.py:104
 msgid "users"
-msgstr ""
+msgstr "пайдаланушылар"
 
-#: .\models.py:117
+#: apps/auths/models.py:117
 msgid "bio"
-msgstr ""
+msgstr "өзі туралы"
 
-#: .\models.py:118
+#: apps/auths/models.py:118
 msgid "phone"
-msgstr ""
+msgstr "телефон нөмірі"
 
-#: .\models.py:119
+#: apps/auths/models.py:119
 msgid "avatar URL"
-msgstr ""
+msgstr "аватарға сілтеме"
 
-#: .\models.py:120 .\models.py:139
+#: apps/auths/models.py:120 apps/auths/models.py:142
 msgid "created at"
-msgstr ""
+msgstr "жасалған күні"
 
-#: .\models.py:121
+#: apps/auths/models.py:121
 msgid "updated at"
-msgstr ""
+msgstr "жаңартылған күні"
 
-#: .\models.py:124
+#: apps/auths/models.py:124
 msgid "user profile"
-msgstr ""
+msgstr "пайдаланушы профилі"
 
-#: .\models.py:125
+#: apps/auths/models.py:125
 msgid "user profiles"
-msgstr ""
+msgstr "пайдаланушы профильдері"
 
-#: .\models.py:129
+#: apps/auths/models.py:132
 msgid "name"
-msgstr ""
+msgstr "атауы"
 
-#: .\models.py:130
+#: apps/auths/models.py:133
 msgid "description"
-msgstr ""
+msgstr "сипаттамасы"
 
-#: .\models.py:135
+#: apps/auths/models.py:138
 msgid "owner"
-msgstr ""
+msgstr "иесі"
 
-#: .\models.py:137
+#: apps/auths/models.py:140
 msgid "contact email"
-msgstr ""
+msgstr "байланысқа арналған электрондық пошта"
 
-#: .\models.py:138
+#: apps/auths/models.py:141
 msgid "website"
-msgstr ""
+msgstr "веб-сайт"
 
-#: .\models.py:142
+#: apps/auths/models.py:145
 msgid "organization"
-msgstr ""
+msgstr "ұйым"
 
-#: .\models.py:143
+#: apps/auths/models.py:146
 msgid "organizations"
-msgstr ""
+msgstr "ұйымдар"
 
-#: .\serializers.py:38
+#: apps/auths/serializers.py:44
 msgid "Invalid email or password."
-msgstr ""
+msgstr "Электрондық пошта мекенжайы немесе құпиясөз қате."
 
-#: .\tasks.py:22
+#: apps/auths/tasks.py:22
 msgid "Welcome to Event Space"
-msgstr ""
+msgstr "Event Space платформасына қош келдіңіз!"
 
-#: .\tasks.py:23
+#: apps/auths/tasks.py:23
 msgid "Your account has been created."
-msgstr ""
+msgstr "Тіркелгіңіз жасалды."
 
-#: .\tasks.py:35
+#: apps/auths/tasks.py:35
 msgid "Password reset code"
-msgstr ""
+msgstr "Құпиясөзді қалпына келтіру коды"
 
-#: .\tasks.py:36
+#: apps/auths/tasks.py:36
 #, python-format
 msgid "Your code: %(code)s. It is valid for 5 minutes."
-msgstr ""
+msgstr "Кодыңыз: %(code)s. Ол 5 минут бойы жарамды."
 
-#: .\tasks.py:49
+#: apps/auths/tasks.py:49
 msgid "Complete your profile"
-msgstr ""
+msgstr "Профиліңізді толтырыңыз"
 
-#: .\tasks.py:50
+#: apps/auths/tasks.py:50
 msgid "Please fill in your Event Space profile."
-msgstr ""
+msgstr "Event Space платформасындағы профиліңізді толтырыңыз."
 
-#: .\views.py:133
+#: apps/auths/views.py:140
 msgid "If the account exists, a code was sent."
-msgstr ""
+msgstr "Егер тіркелгі бар болса, код жіберілді."
 
-#: .\views.py:150
+#: apps/auths/views.py:157
 msgid "Invalid or expired code."
-msgstr ""
+msgstr "Код қате немесе оның жарамдылық мерзімі аяқталған."
 
-#: .\views.py:156
+#: apps/auths/views.py:163
 msgid "Password has been changed."
-msgstr ""
+msgstr "Құпиясөз өзгертілді."
 
-#: .\views.py:165
+#: apps/auths/views.py:172
 msgid "User owns related objects."
-msgstr ""
+msgstr "Пайдаланушы байланысты нысандардың иесі."
 
-#: .\views.py:182
+#: apps/auths/views.py:202
+msgid "Use true or false."
+msgstr "true немесе false мәнін көрсетіңіз."
+
+#: apps/auths/views.py:241
 msgid "Profile already exists."
-msgstr ""
+msgstr "Профиль бұрыннан бар."
+
+#: apps/auths/views.py:291
+msgid "Invalid owner ID."
+msgstr "Иесінің идентификаторы жарамсыз."

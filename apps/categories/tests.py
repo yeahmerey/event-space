@@ -1,5 +1,6 @@
 from datetime import timedelta
 from unittest.mock import patch
+from django.conf import settings
 
 from django.apps import apps
 from django.contrib.auth import get_user_model
@@ -25,10 +26,19 @@ from apps.venues.models import Venue
 
 
 TEST_CACHES = {
-    "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": (
+            f"redis://{settings.REDIS_HOST}:"
+            f"{settings.REDIS_PORT}/14"
+        ),
+        "OPTIONS": {
+            "CLIENT_CLASS": "django_redis.client.DefaultClient",
+        },
+    },
 }
 
-LIST_URL = "/api/categories/"
+LIST_URL = "/api/categories/v1/"
 
 
 def detail_url(pk: int) -> str:
@@ -52,7 +62,9 @@ class BaseCategoryTestCase(TestCase):
     def setUp(self) -> None:
         cache.clear()
 
-        patcher = patch("apps.categories.views.notify_organizers_new_category.delay")
+        patcher = patch(
+            "apps.categories.views.notify_organizers_new_category.delay"
+        )
         self.notify_delay = patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -99,10 +111,10 @@ class CategoryReadTests(BaseCategoryTestCase):
         response = self.client.get(LIST_URL)
 
         self.assertEqual(response.status_code, HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
+        self.assertEqual(len(response.data["results"]), 1)
         self.assertEqual(
-            set(response.data[0].keys()),
-            {"id", "name", "slug", "description"},
+            set(response.data["results"][0].keys()),
+            {"id", "name", "slug", "description", "events_count"},
         )
 
     def test_anonymous_can_retrieve(self) -> None:
@@ -126,13 +138,16 @@ class CategoryReadTests(BaseCategoryTestCase):
         response = self.client.get(f"{detail_url(self.category.pk)}events/")
 
         self.assertEqual(response.status_code, HTTP_200_OK)
-        self.assertEqual([e["title"] for e in response.data], ["Published"])
-        self.assertEqual(response.data[0]["venue"]["name"], "Hall")
+        results = response.data["results"]
+        self.assertEqual([e["title"] for e in results], ["Published"])
+        self.assertEqual(results[0]["venue"]["name"], "Hall")
 
     def test_popular_reads_from_cache(self) -> None:
         self.assertEqual(self.client.get(f"{LIST_URL}popular/").data, [])
 
-        cached = [{"id": 1, "name": "Music", "slug": "music", "event_count": 3}]
+        cached = [
+            {"id": 1, "name": "Music", "slug": "music", "event_count": 3}
+        ]
         cache.set("popular_categories", cached)
 
         self.assertEqual(self.client.get(f"{LIST_URL}popular/").data, cached)
@@ -230,7 +245,8 @@ class CategoryWriteTests(BaseCategoryTestCase):
         self.assertEqual(response.status_code, HTTP_400_BAD_REQUEST)
         self.assertEqual(
             response.data["detail"],
-            "Cannot delete category because it is associated with existing events.",
+            "Cannot delete category because it is associated with "
+            "existing events.",
         )
         self.assertTrue(Category.objects.filter(pk=self.category.pk).exists())
 
@@ -245,39 +261,67 @@ class CategoryWriteTests(BaseCategoryTestCase):
 
 
 class CategoryCacheTests(BaseCategoryTestCase):
+
     def test_list_is_served_from_cache(self) -> None:
-        self.client.get(LIST_URL)
-        self.assertIsNotNone(cache.get("categories_list"))
+        response = self.client.get(LIST_URL)
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(cache.keys("categories_list:*"))
 
-        # Created directly in the DB: the cache is not invalidated.
-        Category.objects.create(name="Hidden until invalidation")
+        Category.objects.create(
+            name="Hidden until invalidation"
+        )
 
-        self.assertEqual(len(self.client.get(LIST_URL).data), 1)
+        self.assertEqual(
+            len(self.client.get(LIST_URL).data["results"]), 1
+        )
 
     def test_create_invalidates_cache(self) -> None:
         self.client.get(LIST_URL)
         self.client.force_authenticate(self.staff)
 
-        self.client.post(LIST_URL, {"name": "Theatre"})
+        response = self.client.post(
+            LIST_URL, {"name": "Theatre"}
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(cache.keys("categories_list:*"), [])
 
-        self.assertIsNone(cache.get("categories_list"))
-        self.assertEqual(len(self.client.get(LIST_URL).data), 2)
+        self.client.force_authenticate(None)
+        self.assertEqual(
+            len(self.client.get(LIST_URL).data["results"]), 2
+        )
 
     def test_update_invalidates_cache(self) -> None:
         self.client.get(LIST_URL)
         self.client.force_authenticate(self.staff)
 
-        self.client.patch(detail_url(self.category.pk), {"name": "Jazz"})
+        response = self.client.patch(
+            detail_url(self.category.pk), {"name": "Jazz"}
+        )
 
-        self.assertEqual(self.client.get(LIST_URL).data[0]["name"], "Jazz")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(cache.keys("categories_list:*"), [])
+
+        self.client.force_authenticate(None)
+        self.assertEqual(
+            self.client.get(LIST_URL).data["results"][0]["name"],
+            "Jazz",
+        )
 
     def test_delete_invalidates_cache(self) -> None:
         self.client.get(LIST_URL)
         self.client.force_authenticate(self.staff)
 
-        self.client.delete(detail_url(self.category.pk))
+        response = self.client.delete(
+            detail_url(self.category.pk)
+        )
 
-        self.assertEqual(self.client.get(LIST_URL).data, [])
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(cache.keys("categories_list:*"), [])
+
+        self.client.force_authenticate(None)
+        self.assertEqual(
+            self.client.get(LIST_URL).data["results"], []
+        )
 
 
 class CategoryTranslationTests(BaseCategoryTestCase):
@@ -290,7 +334,8 @@ class CategoryTranslationTests(BaseCategoryTestCase):
         meta = Category._meta
 
         for language, labels in expected.items():
-            with self.subTest(language=language), translation.override(language):
+            with self.subTest(language=language), \
+                    translation.override(language):
                 self.assertEqual(
                     (
                         str(meta.verbose_name),
@@ -320,7 +365,8 @@ class CategoryTranslationTests(BaseCategoryTestCase):
         expected = {
             "ru": "Невозможно удалить категорию, так как она связана "
                   "с существующими мероприятиями.",
-            "kk": "Санатты жою мүмкін емес, себебі ол бар іс-шаралармен байланысты.",
+            "kk": "Санатты жою мүмкін емес, себебі ол бар іс-шаралармен "
+                  "байланысты.",
         }
 
         for language, message in expected.items():

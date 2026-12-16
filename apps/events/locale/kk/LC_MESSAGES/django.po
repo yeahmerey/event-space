@@ -1,110 +1,153 @@
 msgid ""
-msgstr "Language: kk\nContent-Type: text/plain; charset=UTF-8\n"
+msgstr ""
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-16 20:39+0500\n"
+"Language: kk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
 
+#: .\apps\events\apps.py:7
 msgid "Events"
 msgstr "Іс-шаралар"
 
-msgid "Draft"
-msgstr "Нобай"
-
-msgid "Published"
-msgstr "Жарияланған"
-
-msgid "Cancelled"
-msgstr "Бас тартылған"
-
-msgid "Completed"
-msgstr "Аяқталған"
-
-msgid "title"
-msgstr "атауы"
-
-msgid "description"
-msgstr "сипаттамасы"
-
-msgid "organizer"
-msgstr "ұйымдастырушы"
-
-msgid "category"
-msgstr "санат"
-
-msgid "venue"
-msgstr "өткізу орны"
-
-msgid "starts at"
-msgstr "басталу уақыты"
-
-msgid "capacity"
-msgstr "сыйымдылығы"
-
-msgid "status"
-msgstr "күйі"
-
-msgid "created at"
-msgstr "жасалған уақыты"
-
-msgid "updated at"
-msgstr "өзгертілген уақыты"
-
-msgid "event"
-msgstr "іс-шара"
-
-msgid "image"
-msgstr "сурет"
-
-msgid "caption"
-msgstr "сурет сипаттамасы"
-
-msgid "ends at"
-msgstr "аяқталу уақыты"
-
-msgid "Image for %(event)s"
-msgstr "%(event)s іс-шарасының суреті"
-
-msgid "Published events must start in the future."
-msgstr "Жарияланған іс-шара болашақта басталуы керек."
-
-msgid "Event capacity cannot exceed venue capacity."
-msgstr "Іс-шараның сыйымдылығы өткізу орнының сыйымдылығынан аспауы керек."
-
-msgid "End time must be later than start time."
-msgstr "Аяқталу уақыты басталу уақытынан кейін болуы керек."
-
+#: .\apps\events\html_views.py:88 .\apps\events\serializers.py:48
 msgid "Only the organizer can modify this event."
 msgstr "Бұл іс-шараны тек ұйымдастырушы өзгерте алады."
 
+#: .\apps\events\models.py:12
+msgid "Draft"
+msgstr "Нобай"
+
+#: .\apps\events\models.py:13
+msgid "Published"
+msgstr "Жарияланған"
+
+#: .\apps\events\models.py:14
+msgid "Cancelled"
+msgstr "Бас тартылған"
+
+#: .\apps\events\models.py:15
+msgid "Completed"
+msgstr "Аяқталған"
+
+#: .\apps\events\models.py:17 .\apps\events\models.py:105
+msgid "title"
+msgstr "атауы"
+
+#: .\apps\events\models.py:18 .\apps\events\models.py:106
+msgid "description"
+msgstr "сипаттамасы"
+
+#: .\apps\events\models.py:22
+msgid "organizer"
+msgstr "ұйымдастырушы"
+
+#: .\apps\events\models.py:28
+msgid "category"
+msgstr "санат"
+
+#: .\apps\events\models.py:34
+msgid "venue"
+msgstr "өткізу орны"
+
+#: .\apps\events\models.py:38 .\apps\events\models.py:107
+msgid "starts at"
+msgstr "басталу уақыты"
+
+#: .\apps\events\models.py:40
+msgid "capacity"
+msgstr "сыйымдылығы"
+
+#: .\apps\events\models.py:44
+msgid "status"
+msgstr "күйі"
+
+#: .\apps\events\models.py:49
+msgid "created at"
+msgstr "жасалған уақыты"
+
+#: .\apps\events\models.py:50
+msgid "updated at"
+msgstr "өзгертілген уақыты"
+
+#: .\apps\events\models.py:65
+msgid "Published events must start in the future."
+msgstr "Жарияланған іс-шара болашақта басталуы керек."
+
+#: .\apps\events\models.py:73
+msgid "Event capacity cannot exceed venue capacity."
+msgstr "Іс-шараның сыйымдылығы өткізу орнының сыйымдылығынан аспауы керек."
+
+#: .\apps\events\models.py:87 .\apps\events\models.py:101
+msgid "event"
+msgstr "іс-шара"
+
+#: .\apps\events\models.py:91
+msgid "image"
+msgstr "сурет"
+
+#: .\apps\events\models.py:92
+msgid "caption"
+msgstr "сурет сипаттамасы"
+
+#: .\apps\events\models.py:95
+#, python-format
+msgid "Image for %(event)s"
+msgstr "%(event)s іс-шарасының суреті"
+
+#: .\apps\events\models.py:108
+msgid "ends at"
+msgstr "аяқталу уақыты"
+
+#: .\apps\events\models.py:122
+msgid "End time must be later than start time."
+msgstr "Аяқталу уақыты басталу уақытынан кейін болуы керек."
+
+#: .\apps\events\serializers.py:53
 msgid "The parent event cannot be changed."
 msgstr "Байланыстырылған іс-шараны өзгертуге болмайды."
 
-msgid "This status transition is unavailable."
-msgstr "Күйді бұлай өзгерту мүмкін емес."
-
-msgid "This event has dependent records."
-msgstr "Іс-шараға байланысты жазбалар бар."
-
+#: .\apps\events\tasks.py:41
 msgid "Event cancelled"
 msgstr "Іс-шара тоқтатылды"
 
+#: .\apps\events\tasks.py:42
+#, python-format
 msgid "%(title)s has been cancelled."
 msgstr "%(title)s іс-шарасы тоқтатылды."
 
+#: .\apps\events\tasks.py:46
 msgid "Event details changed"
 msgstr "Іс-шара туралы мәлімет өзгерді"
 
+#: .\apps\events\tasks.py:47
+#, python-format
 msgid "%(title)s now starts at %(time)s at %(venue)s."
 msgstr "%(title)s іс-шарасы %(time)s уақытында %(venue)s орнында басталады."
 
+#: .\apps\events\views.py:133
+msgid "This status transition is unavailable."
+msgstr "Күйді бұлай өзгерту мүмкін емес."
+
+#: .\apps\events\views.py:151
+msgid "This event has dependent records."
+msgstr "Іс-шараға байланысты жазбалар бар."
+
+#: .\apps\events\models.py:55
 msgid "events"
 msgstr "іс-шаралар"
 
+#: .\apps\events\models.py:98
 msgid "event image"
 msgstr "іс-шара суреті"
 
+#: .\apps\events\models.py:99
 msgid "event images"
 msgstr "іс-шара суреттері"
 
+#: .\apps\events\models.py:119
 msgid "event schedule"
 msgstr "іс-шара кестесі"
 
+#: .\apps\events\models.py:120
 msgid "event schedules"
 msgstr "іс-шара кестелері"

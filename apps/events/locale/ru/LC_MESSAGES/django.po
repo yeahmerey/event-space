@@ -1,110 +1,153 @@
 msgid ""
-msgstr "Language: ru\nContent-Type: text/plain; charset=UTF-8\n"
+msgstr ""
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-16 20:39+0500\n"
+"Language: ru\n"
+"Content-Type: text/plain; charset=UTF-8\n"
 
+#: .\apps\events\apps.py:7
 msgid "Events"
 msgstr "События"
 
-msgid "Draft"
-msgstr "Черновик"
-
-msgid "Published"
-msgstr "Опубликовано"
-
-msgid "Cancelled"
-msgstr "Отменено"
-
-msgid "Completed"
-msgstr "Завершено"
-
-msgid "title"
-msgstr "название"
-
-msgid "description"
-msgstr "описание"
-
-msgid "organizer"
-msgstr "организатор"
-
-msgid "category"
-msgstr "категория"
-
-msgid "venue"
-msgstr "площадка"
-
-msgid "starts at"
-msgstr "время начала"
-
-msgid "capacity"
-msgstr "вместимость"
-
-msgid "status"
-msgstr "статус"
-
-msgid "created at"
-msgstr "дата создания"
-
-msgid "updated at"
-msgstr "дата изменения"
-
-msgid "event"
-msgstr "событие"
-
-msgid "image"
-msgstr "изображение"
-
-msgid "caption"
-msgstr "подпись"
-
-msgid "ends at"
-msgstr "время окончания"
-
-msgid "Image for %(event)s"
-msgstr "Изображение для %(event)s"
-
-msgid "Published events must start in the future."
-msgstr "Опубликованное событие должно начинаться в будущем."
-
-msgid "Event capacity cannot exceed venue capacity."
-msgstr "Вместимость события не может превышать вместимость площадки."
-
-msgid "End time must be later than start time."
-msgstr "Время окончания должно быть позже времени начала."
-
+#: .\apps\events\html_views.py:88 .\apps\events\serializers.py:48
 msgid "Only the organizer can modify this event."
 msgstr "Только организатор может изменить событие."
 
+#: .\apps\events\models.py:12
+msgid "Draft"
+msgstr "Черновик"
+
+#: .\apps\events\models.py:13
+msgid "Published"
+msgstr "Опубликовано"
+
+#: .\apps\events\models.py:14
+msgid "Cancelled"
+msgstr "Отменено"
+
+#: .\apps\events\models.py:15
+msgid "Completed"
+msgstr "Завершено"
+
+#: .\apps\events\models.py:17 .\apps\events\models.py:105
+msgid "title"
+msgstr "название"
+
+#: .\apps\events\models.py:18 .\apps\events\models.py:106
+msgid "description"
+msgstr "описание"
+
+#: .\apps\events\models.py:22
+msgid "organizer"
+msgstr "организатор"
+
+#: .\apps\events\models.py:28
+msgid "category"
+msgstr "категория"
+
+#: .\apps\events\models.py:34
+msgid "venue"
+msgstr "площадка"
+
+#: .\apps\events\models.py:38 .\apps\events\models.py:107
+msgid "starts at"
+msgstr "время начала"
+
+#: .\apps\events\models.py:40
+msgid "capacity"
+msgstr "вместимость"
+
+#: .\apps\events\models.py:44
+msgid "status"
+msgstr "статус"
+
+#: .\apps\events\models.py:49
+msgid "created at"
+msgstr "дата создания"
+
+#: .\apps\events\models.py:50
+msgid "updated at"
+msgstr "дата изменения"
+
+#: .\apps\events\models.py:65
+msgid "Published events must start in the future."
+msgstr "Опубликованное событие должно начинаться в будущем."
+
+#: .\apps\events\models.py:73
+msgid "Event capacity cannot exceed venue capacity."
+msgstr "Вместимость события не может превышать вместимость площадки."
+
+#: .\apps\events\models.py:87 .\apps\events\models.py:101
+msgid "event"
+msgstr "событие"
+
+#: .\apps\events\models.py:91
+msgid "image"
+msgstr "изображение"
+
+#: .\apps\events\models.py:92
+msgid "caption"
+msgstr "подпись"
+
+#: .\apps\events\models.py:95
+#, python-format
+msgid "Image for %(event)s"
+msgstr "Изображение для %(event)s"
+
+#: .\apps\events\models.py:108
+msgid "ends at"
+msgstr "время окончания"
+
+#: .\apps\events\models.py:122
+msgid "End time must be later than start time."
+msgstr "Время окончания должно быть позже времени начала."
+
+#: .\apps\events\serializers.py:53
 msgid "The parent event cannot be changed."
 msgstr "Событие, к которому относится запись, изменить нельзя."
 
-msgid "This status transition is unavailable."
-msgstr "Этот переход между статусами недоступен."
-
-msgid "This event has dependent records."
-msgstr "У события есть связанные записи."
-
+#: .\apps\events\tasks.py:41
 msgid "Event cancelled"
 msgstr "Событие отменено"
 
+#: .\apps\events\tasks.py:42
+#, python-format
 msgid "%(title)s has been cancelled."
 msgstr "Событие %(title)s отменено."
 
+#: .\apps\events\tasks.py:46
 msgid "Event details changed"
 msgstr "Данные события изменились"
 
+#: .\apps\events\tasks.py:47
+#, python-format
 msgid "%(title)s now starts at %(time)s at %(venue)s."
 msgstr "Событие %(title)s начнётся %(time)s на площадке %(venue)s."
 
+#: .\apps\events\views.py:133
+msgid "This status transition is unavailable."
+msgstr "Этот переход между статусами недоступен."
+
+#: .\apps\events\views.py:151
+msgid "This event has dependent records."
+msgstr "У события есть связанные записи."
+
+#: .\apps\events\models.py:55
 msgid "events"
 msgstr "события"
 
+#: .\apps\events\models.py:98
 msgid "event image"
 msgstr "изображение события"
 
+#: .\apps\events\models.py:99
 msgid "event images"
 msgstr "изображения событий"
 
+#: .\apps\events\models.py:119
 msgid "event schedule"
 msgstr "расписание события"
 
+#: .\apps\events\models.py:120
 msgid "event schedules"
 msgstr "расписания событий"

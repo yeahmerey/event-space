@@ -98,6 +98,7 @@ class EventImage(models.Model):
     caption = models.CharField(_("caption"), max_length=200, blank=True)
 
     class Meta:
+        ordering = ["id"]
         verbose_name = _("event image")
         verbose_name_plural = _("event images")
 

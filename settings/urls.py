@@ -15,31 +15,23 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.conf import settings
-from django.conf.urls.static import static  
+from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
-from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path(
-        'api/token/',
-        TokenObtainPairView.as_view(),
-        name='token_obtain_pair'
-    ),
-    path(
-        'api/token/refresh/',
-        TokenRefreshView.as_view(),
-        name='token_refresh'
-    ),
-    path('api/categories/', include('apps.categories.urls')),
-    path('api/venues/', include('apps.venues.urls')),
-    path('api/registrations/', include('apps.registrations.urls')),
-    path('api/auths/', include('apps.auths.urls')),
+    path('api/auths/v1/', include('apps.auths.urls')),
+    path('api/categories/v1/', include('apps.categories.urls')),
+    path('api/venues/v1/', include('apps.venues.urls')),
+    path('api/registrations/v1/', include('apps.registrations.urls')),
     path('events/', include('apps.events.html_urls')),
-    path('api/', include('apps.events.urls')),
-    path('api/reviewa/', include('apps.reviews.urls')),
+    path('api/events/v1/', include('apps.events.urls')),
+    path('api/reviews/v1/', include('apps.reviews.urls')),
 ]
 if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)    
+    urlpatterns += static(
+        settings.MEDIA_URL,
+        document_root=settings.MEDIA_ROOT,
+    )

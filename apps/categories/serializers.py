@@ -4,16 +4,34 @@ from apps.categories.models import Category
 from apps.events.models import Event
 from apps.venues.models import Venue
 
-class CategorySerializer(serializers.ModelSerializer):
-    class Meta: 
+
+class CategoryListSerializer(serializers.ModelSerializer):
+    events_count = serializers.IntegerField(
+        read_only=True
+    )
+
+    class Meta:
         model = Category
         fields = [
-            "id", 
+            "id",
             "name",
-            "slug", 
+            "slug",
             "description",
+            "events_count",
         ]
         read_only_fields = ["id", "slug"]
+
+
+class CategoryDetailSerializer(CategoryListSerializer):
+    pass
+
+
+class CategoryWriteSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Category
+        fields = ["id", "name", "slug", "description"]
+        read_only_fields = ["id", "slug"]
+
 
 class CategoryVenueSerializer(serializers.ModelSerializer):
     class Meta:
@@ -26,18 +44,19 @@ class CategoryVenueSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
 
+
 class CategoryEventSerializer(serializers.ModelSerializer):
     venue = CategoryVenueSerializer(read_only=True)
-    class Meta: 
+
+    class Meta:
         model = Event
         fields = [
-            "id", 
+            "id",
             "title",
-            "description", 
-            "starts_at", 
-            "status", 
+            "description",
+            "starts_at",
+            "status",
             "capacity",
             "venue",
         ]
         read_only_fields = fields
-
