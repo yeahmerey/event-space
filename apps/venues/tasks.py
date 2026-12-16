@@ -3,7 +3,7 @@ from django.contrib.auth import get_user_model
 from celery import shared_task
 from django.conf import settings
 from django.core.mail import send_mail
-from django.db.models import Sum
+from django.db.models import Sum, Count, Q
 from django.utils import timezone
 
 from apps.events.models import Event
@@ -45,22 +45,29 @@ def generate_venue_occupancy_report() -> str:
     now = timezone.now()
     next_week = now + timedelta(days=7)
     User = get_user_model()
-    venues = Venue.objects.filter(is_active=True)
+    event_filter = Q(
+        events__starts_at__gte=now,
+        events__starts_at__lte=next_week, 
+        events__status=Event.Status.PUBLISHED,
+    )
+    venues = Venue.objects.filter(
+        is_active=True
+    ).annotate(
+        event_count=Count(
+            "events", filter=event_filter
+        ),
+        planned_capacity=Sum(
+            "events__capacity", 
+            filter=event_filter,
+            default=0, 
+        )
+    )
 
     report_lines = []
 
     for venue in venues:
-        events = Event.objects.filter(
-            venue=venue,
-            starts_at__gte=now,
-            starts_at__lte=next_week,
-            status=Event.Status.PUBLISHED,
-        )
-
-        event_count = events.count()
-        planned_capacity = events.aggregate(
-            total=Sum("capacity")
-        )["total"] or 0
+        event_count = venue.event_count
+        planned_capacity = venue.planned_capacity
 
         load_percent = round(
             planned_capacity / venue.capacity * 100, 2
@@ -81,11 +88,6 @@ def generate_venue_occupancy_report() -> str:
 
     User = get_user_model()
 
-    staff_emails = list(
-        User.objects.filter(is_staff=True)
-        .exclude(email="")
-        .values_list("email", flat=True)
-    )
 
     message = "\n".join(report_lines) or "No upcoming events in the next 7 days."
 

@@ -10,7 +10,7 @@ from django.utils.translation import gettext as _, override
 
 from apps.registrations.models import Registration
 
-from .cache import invalidate_public_events
+from .caches import invalidate_public_events
 from .models import Event
 
 
