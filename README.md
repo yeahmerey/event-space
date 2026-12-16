@@ -154,6 +154,8 @@ In Postman, send `POST /api/auths/v1/users/login` with `email` and `password` in
 | `X-Access-Token` | 15 minutes | Send `Authorization: Bearer <access-token>` on protected requests. |
 | `X-Refresh-Token` | 1 day | Send the refresh token in the JSON body below. |
 
+The [Postman collection](docs/EventSpace.postman_collection.json) covers every API endpoint. Import it, set `email` and `password` in the collection variables and run **Auth & users → Login (saves tokens)**. The login script stores both tokens, and create requests store new IDs for the requests that follow. Set `lang` to `en`, `ru` or `kk` to check translations.
+
 ### Refresh the access token
 
 ```powershell
@@ -280,6 +282,10 @@ For a quick check, request `GET /api/venues/v1/?page=1&page_size=2` and inspect 
 | `registrations` | Registration, Ticket | Yerasyl |
 | `reviews` | Review, ReviewReply | Akzhol |
 
-[Database diagram](docs/er-diagram.png) · [Project repository](https://github.com/yeahmerey/event-space)
+### ER diagram
+
+![EventSpace ER diagram](docs/er-diagram.png)
+
+[Postman collection](docs/EventSpace.postman_collection.json) · [Project repository](https://github.com/yeahmerey/event-space)
 
 `apps/abstracts` contains shared decorators, pagination, caching and language helpers. Django settings live in `settings/`. The API supports English, Russian and Kazakh.
