@@ -1,10 +1,12 @@
 from datetime import timedelta
+from io import StringIO
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
+from django.core.management import call_command
 from django.db import connection
 from django.test import TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
@@ -324,6 +326,12 @@ class ReviewTranslationTests(BaseReviewTestCase):
                 review.full_clean()
             self.assertIn("Нельзя", str(error.exception))
 
+    def test_model_names_are_translated(self) -> None:
+        for language, expected in (("ru", "отзыв"), ("kk", "пікір")):
+            with self.subTest(language=language):
+                with translation.override(language):
+                    self.assertEqual(str(Review._meta.verbose_name), expected)
+
 
 class ReviewFilterTests(BaseReviewTestCase):
     def setUp(self) -> None:
@@ -442,3 +450,21 @@ class ReviewPaginationTests(BaseReviewTestCase):
     def test_my_requires_login(self) -> None:
         response = APIClient().get(f"{self.url}my/")
         self.assertEqual(response.status_code, HTTP_401_UNAUTHORIZED)
+
+
+class SeedReviewsTests(BaseReviewTestCase):
+    def test_command_creates_data_without_duplicates(self) -> None:
+        self.completed_event_attended_by_user()
+
+        call_command("seed_reviews", stdout=StringIO())
+        self.assertEqual(Review.objects.count(), 2)
+        self.assertEqual(ReviewReply.objects.count(), 1)
+
+        call_command("seed_reviews", stdout=StringIO())
+        self.assertEqual(Review.objects.count(), 2)
+        self.assertEqual(ReviewReply.objects.count(), 1)
+
+    def test_count_limits_number_of_reviews(self) -> None:
+        self.completed_event_attended_by_user()
+        call_command("seed_reviews", count=1, stdout=StringIO())
+        self.assertEqual(Review.objects.count(), 1)
