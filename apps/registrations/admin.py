@@ -34,7 +34,11 @@ class RegistrationAdmin(admin.ModelAdmin):
 class TicketAdmin(admin.ModelAdmin):
     list_display = ("id", "code", "registration", "status", "created_at")
     list_filter = ("status", "created_at")
-    search_fields = ("code", "registration__user__email", "registration__event__title")
+    search_fields = (
+        "code",
+        "registration__user__email",
+        "registration__event__title",
+    )
     list_select_related = ("registration__user", "registration__event")
     readonly_fields = ("code", "registration", "created_at")
     fieldsets = (

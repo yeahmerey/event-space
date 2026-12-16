@@ -22,6 +22,7 @@ from django.test import TestCase, override_settings
 from django.utils import timezone, translation
 
 from apps.abstracts import helpers
+from apps.auths.models import User
 from apps.categories.models import Category
 from apps.events.models import Event
 from apps.venues.models import Venue
@@ -29,8 +30,11 @@ from apps.venues.models import Venue
 from . import tasks
 from .caches import free_seats_key, get_free_seats
 from .models import Registration, Ticket
-from .tasks import send_cancellation_email, send_event_reminders, send_ticket_email
-
+from .tasks import (
+    send_cancellation_email,
+    send_event_reminders,
+    send_ticket_email,
+)
 
 TEST_CACHES = {
     "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
@@ -80,10 +84,17 @@ class BaseRegistrationTestCase(TestCase):
             status=Event.Status.PUBLISHED,
         )
 
+    def client_for(self, user: User) -> APIClient:
+        client = APIClient()
+        client.force_authenticate(user=user)
+        return client
+
 
 class RegistrationTests(BaseRegistrationTestCase):
     def test_ticket_is_created_with_registration(self) -> None:
-        registration = Registration.objects.create(user=self.user, event=self.event)
+        registration = Registration.objects.create(
+            user=self.user, event=self.event
+        )
 
         ticket = Ticket.objects.get(registration=registration)
         self.assertEqual(ticket.status, Ticket.Status.VALID)
@@ -128,11 +139,6 @@ class RegistrationTests(BaseRegistrationTestCase):
 class RegistrationApiTests(BaseRegistrationTestCase):
     url = "/api/registrations/v1/"
 
-    def client_for(self, user) -> APIClient:
-        client = APIClient()
-        client.force_authenticate(user=user)
-        return client
-
     def test_create_sets_user_and_ticket(self) -> None:
         response = self.client_for(self.user).post(
             self.url, {"event": self.event.id}, format="json"
@@ -140,33 +146,49 @@ class RegistrationApiTests(BaseRegistrationTestCase):
         self.assertEqual(response.status_code, HTTP_201_CREATED)
         registration = Registration.objects.get(pk=response.data["id"])
         self.assertEqual(registration.user, self.user)
-        self.assertEqual(response.data["ticket"]["status"], Ticket.Status.VALID)
+        self.assertEqual(
+            response.data["ticket"]["status"], Ticket.Status.VALID
+        )
 
     def test_other_user_cannot_see_or_cancel(self) -> None:
-        registration = Registration.objects.create(user=self.user, event=self.event)
+        registration = Registration.objects.create(
+            user=self.user, event=self.event
+        )
         other = self.client_for(self.other_user)
         detail = f"{self.url}{registration.id}/"
 
         self.assertEqual(other.get(detail).status_code, HTTP_404_NOT_FOUND)
-        self.assertEqual(other.post(f"{detail}cancel/").status_code, HTTP_404_NOT_FOUND)
+        self.assertEqual(
+            other.post(f"{detail}cancel/").status_code, HTTP_404_NOT_FOUND
+        )
 
     def test_cancel_voids_ticket(self) -> None:
-        registration = Registration.objects.create(user=self.user, event=self.event)
-        response = self.client_for(self.user).post(f"{self.url}{registration.id}/cancel/")
+        registration = Registration.objects.create(
+            user=self.user, event=self.event
+        )
+        response = self.client_for(self.user).post(
+            f"{self.url}{registration.id}/cancel/"
+        )
 
         self.assertEqual(response.status_code, HTTP_200_OK)
         registration.ticket.refresh_from_db()
         self.assertEqual(registration.ticket.status, Ticket.Status.VOID)
 
     def test_check_in_only_by_organizer(self) -> None:
-        registration = Registration.objects.create(user=self.user, event=self.event)
+        registration = Registration.objects.create(
+            user=self.user, event=self.event
+        )
         check_in = f"{self.url}tickets/check-in/"
         data = {"code": registration.ticket.code}
 
-        response = self.client_for(self.user).post(check_in, data, format="json")
+        response = self.client_for(self.user).post(
+            check_in, data, format="json"
+        )
         self.assertEqual(response.status_code, HTTP_403_FORBIDDEN)
 
-        response = self.client_for(self.organizer).post(check_in, data, format="json")
+        response = self.client_for(self.organizer).post(
+            check_in, data, format="json"
+        )
         self.assertEqual(response.status_code, HTTP_200_OK)
         registration.refresh_from_db()
         self.assertEqual(registration.status, Registration.Status.ATTENDED)
@@ -175,11 +197,6 @@ class RegistrationApiTests(BaseRegistrationTestCase):
 class FreeSeatsCacheTests(BaseRegistrationTestCase):
     url = "/api/registrations/v1/"
 
-    def client_for(self, user) -> APIClient:
-        client = APIClient()
-        client.force_authenticate(user=user)
-        return client
-
     def test_free_seats_are_cached(self) -> None:
         self.assertEqual(get_free_seats(self.event.id)["free_seats"], 1)
         self.assertEqual(
@@ -187,7 +204,9 @@ class FreeSeatsCacheTests(BaseRegistrationTestCase):
         )
 
     def test_free_seats_endpoint(self) -> None:
-        response = APIClient().get(f"{self.url}free-seats/", {"event": self.event.id})
+        response = APIClient().get(
+            f"{self.url}free-seats/", {"event": self.event.id}
+        )
 
         self.assertEqual(response.status_code, HTTP_200_OK)
         self.assertEqual(response.data["free_seats"], 1)
@@ -196,7 +215,9 @@ class FreeSeatsCacheTests(BaseRegistrationTestCase):
         get_free_seats(self.event.id)
         client = self.client_for(self.user)
 
-        response = client.post(self.url, {"event": self.event.id}, format="json")
+        response = client.post(
+            self.url, {"event": self.event.id}, format="json"
+        )
         self.assertIsNone(cache.get(free_seats_key(self.event.id)))
         self.assertEqual(get_free_seats(self.event.id)["free_seats"], 0)
 
@@ -209,7 +230,9 @@ class FreeSeatsCacheTests(BaseRegistrationTestCase):
         for _ in range(5):
             client.post(self.url, {"event": self.event.id}, format="json")
 
-        response = client.post(self.url, {"event": self.event.id}, format="json")
+        response = client.post(
+            self.url, {"event": self.event.id}, format="json"
+        )
         self.assertEqual(response.status_code, HTTP_429_TOO_MANY_REQUESTS)
 
 
@@ -217,20 +240,30 @@ class RegistrationTaskTests(BaseRegistrationTestCase):
     def test_ticket_email_is_queued_after_registration(self) -> None:
         client = APIClient()
         client.force_authenticate(user=self.user)
-        response = client.post("/api/registrations/v1/", {"event": self.event.id}, format="json")
+        response = client.post(
+            "/api/registrations/v1/", {"event": self.event.id}, format="json"
+        )
 
-        self.send_ticket_email_delay.assert_called_once_with(response.data["id"])
+        self.send_ticket_email_delay.assert_called_once_with(
+            response.data["id"]
+        )
 
     def test_cancellation_email_is_queued_after_cancel(self) -> None:
-        registration = Registration.objects.create(user=self.user, event=self.event)
+        registration = Registration.objects.create(
+            user=self.user, event=self.event
+        )
         client = APIClient()
         client.force_authenticate(user=self.user)
         client.post(f"/api/registrations/v1/{registration.id}/cancel/")
 
-        self.send_cancellation_email_delay.assert_called_once_with(registration.id)
+        self.send_cancellation_email_delay.assert_called_once_with(
+            registration.id
+        )
 
     def test_ticket_email_contains_code(self) -> None:
-        registration = Registration.objects.create(user=self.user, event=self.event)
+        registration = Registration.objects.create(
+            user=self.user, event=self.event
+        )
         send_ticket_email(registration.id)
 
         self.assertEqual(len(mail.outbox), 1)
@@ -238,7 +271,9 @@ class RegistrationTaskTests(BaseRegistrationTestCase):
         self.assertIn(registration.ticket.code, mail.outbox[0].body)
 
     def test_cancellation_email(self) -> None:
-        registration = Registration.objects.create(user=self.user, event=self.event)
+        registration = Registration.objects.create(
+            user=self.user, event=self.event
+        )
         send_cancellation_email(registration.id)
 
         self.assertEqual(len(mail.outbox), 1)
@@ -263,7 +298,9 @@ class RegistrationTaskTests(BaseRegistrationTestCase):
 class RegistrationTranslationTests(BaseRegistrationTestCase):
     def test_status_labels_are_translated(self) -> None:
         with translation.override("ru"):
-            self.assertEqual(str(Registration.Status.CANCELLED.label), "Отменена")
+            self.assertEqual(
+                str(Registration.Status.CANCELLED.label), "Отменена"
+            )
         with translation.override("kk"):
             self.assertEqual(str(Ticket.Status.VALID.label), "Жарамды")
 
@@ -282,9 +319,13 @@ class RegistrationTranslationTests(BaseRegistrationTestCase):
             )
 
     def test_ticket_email_is_translated(self) -> None:
-        registration = Registration.objects.create(user=self.user, event=self.event)
+        registration = Registration.objects.create(
+            user=self.user, event=self.event
+        )
 
-        with patch("apps.registrations.tasks.user_language", return_value="kk"):
+        with patch(
+            "apps.registrations.tasks.user_language", return_value="kk"
+        ):
             send_ticket_email(registration.id)
 
         self.assertIn("билетіңіз", mail.outbox[0].subject)
@@ -309,11 +350,6 @@ class RegistrationSerializerFilterTests(BaseRegistrationTestCase):
     """Separate serializers and filters."""
 
     url = "/api/registrations/v1/"
-
-    def client_for(self, user) -> APIClient:
-        client = APIClient()
-        client.force_authenticate(user=user)
-        return client
 
     def test_list_uses_short_serializer(self) -> None:
         Registration.objects.create(user=self.user, event=self.event)
@@ -388,7 +424,9 @@ class RegistrationQueryTests(BaseRegistrationTestCase):
         self.event.save()
         user_model = get_user_model()
         for number in range(3):
-            user = user_model.objects.create(email=f"guest{number}@example.com")
+            user = user_model.objects.create(
+                email=f"guest{number}@example.com"
+            )
             Registration.objects.create(user=user, event=self.event)
         self.staff = user_model.objects.create(
             email="staff@example.com", is_staff=True
@@ -431,11 +469,6 @@ class RegistrationPaginationTests(BaseRegistrationTestCase):
     """Paginator in registrations, my and tickets."""
 
     url = "/api/registrations/v1/"
-
-    def client_for(self, user) -> APIClient:
-        client = APIClient()
-        client.force_authenticate(user=user)
-        return client
 
     def setUp(self) -> None:
         super().setUp()
@@ -514,9 +547,7 @@ class SeedRegistrationsTests(BaseRegistrationTestCase):
     def test_creates_registrations_with_tickets(self) -> None:
         self.seed()
         self.assertGreater(Registration.objects.count(), 0)
-        self.assertEqual(
-            Ticket.objects.count(), Registration.objects.count()
-        )
+        self.assertEqual(Ticket.objects.count(), Registration.objects.count())
 
     def test_capacity_is_respected(self) -> None:
         self.seed()

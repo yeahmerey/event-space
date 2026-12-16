@@ -123,7 +123,9 @@ class RegistrationViewSet(ModelViewSet):
     def cancel(self, request: Request, pk: str) -> Response:
         registration = self.get_object()
         if registration.status != Registration.Status.ACTIVE:
-            return Response({"detail": ONLY_ACTIVE_ERROR}, status=HTTP_400_BAD_REQUEST)
+            return Response(
+                {"detail": ONLY_ACTIVE_ERROR}, status=HTTP_400_BAD_REQUEST
+            )
 
         with transaction.atomic():
             registration.status = Registration.Status.CANCELLED
