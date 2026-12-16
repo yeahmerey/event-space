@@ -2,12 +2,15 @@ from rest_framework.permissions import BasePermission
 from rest_framework.request import Request
 from rest_framework.views import APIView
 
+from django.utils.translation import gettext_lazy as _
+
 from apps.registrations.models import Registration, Ticket
 
 STAFF_ONLY_ACTIONS = ("update", "partial_update")
 
 
 class IsRegistrationOwnerOrStaff(BasePermission):
+    message = _("Only the owner or staff can manage this registration.")
 
     def has_permission(self, request: Request, view: APIView) -> bool:
         return bool(request.user and request.user.is_authenticated)
@@ -25,6 +28,7 @@ class IsRegistrationOwnerOrStaff(BasePermission):
 
 
 class IsEventOrganizer(BasePermission):
+    message = _("Only the event organizer can manage this ticket.")
 
     def has_permission(self, request: Request, view: APIView) -> bool:
         return bool(request.user and request.user.is_authenticated)

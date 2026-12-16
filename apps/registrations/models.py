@@ -73,7 +73,12 @@ class Registration(models.Model):
 
         if event.starts_at <= timezone.now():
             raise ValidationError(
-                {"event": _("You cannot register for an event that has already started.")}
+                {
+                    "event": _(
+                        "You cannot register for an event "
+                        "that has already started."
+                    )
+                }
             )
 
         taken_seats = event.registrations.exclude(
