@@ -1,4 +1,5 @@
 from datetime import timedelta
+from io import StringIO
 from unittest.mock import patch
 
 from rest_framework.status import (
@@ -15,6 +16,7 @@ from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
+from django.core.management import CommandError, call_command
 from django.test import TestCase, override_settings
 from django.utils import timezone, translation
 
@@ -480,3 +482,73 @@ class RegistrationPaginationTests(BaseRegistrationTestCase):
         )
         self.assertEqual(response.data["count"], 12)
         self.assertEqual(len(response.data["results"]), 5)
+
+
+class SeedRegistrationsTests(BaseRegistrationTestCase):
+    """python manage.py seed_registrations."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        user_model = get_user_model()
+        for number in range(6):
+            user_model.objects.create(
+                email=f"seed{number}@example.com",
+                first_name="Seed",
+                last_name=f"User {number}",
+            )
+        self.past_event = Event.objects.create(
+            title="Past Meetup",
+            description="Completed",
+            organizer=self.organizer,
+            category=self.event.category,
+            venue=self.event.venue,
+            starts_at=timezone.now() - timedelta(days=3),
+            capacity=3,
+            status=Event.Status.COMPLETED,
+        )
+
+    def seed(self, count: int = 20) -> None:
+        call_command("seed_registrations", count=count, stdout=StringIO())
+
+    def test_creates_registrations_with_tickets(self) -> None:
+        self.seed()
+        self.assertGreater(Registration.objects.count(), 0)
+        self.assertEqual(
+            Ticket.objects.count(), Registration.objects.count()
+        )
+
+    def test_capacity_is_respected(self) -> None:
+        self.seed()
+        for event in (self.event, self.past_event):
+            taken = event.registrations.exclude(
+                status=Registration.Status.CANCELLED
+            ).count()
+            self.assertLessEqual(taken, event.capacity)
+
+    def test_statuses_match_events_and_tickets(self) -> None:
+        self.seed()
+        past = Registration.objects.filter(event=self.past_event)
+        self.assertFalse(past.filter(status=Registration.Status.ACTIVE))
+        future = Registration.objects.filter(event=self.event)
+        self.assertFalse(future.filter(status=Registration.Status.ATTENDED))
+
+        expected = {
+            Registration.Status.ACTIVE: Ticket.Status.VALID,
+            Registration.Status.ATTENDED: Ticket.Status.USED,
+            Registration.Status.CANCELLED: Ticket.Status.VOID,
+        }
+        for registration in Registration.objects.select_related("ticket"):
+            self.assertEqual(
+                registration.ticket.status, expected[registration.status]
+            )
+
+    def test_second_run_makes_no_duplicates(self) -> None:
+        self.seed()
+        self.seed()
+        pairs = Registration.objects.values_list("user_id", "event_id")
+        self.assertEqual(len(pairs), len(set(pairs)))
+
+    def test_no_events_is_error(self) -> None:
+        Event.objects.all().delete()
+        with self.assertRaises(CommandError):
+            self.seed()
