@@ -36,7 +36,7 @@ TEST_CACHES = {
     },
 }
 
-LIST_URL = "/api/venues/"
+LIST_URL = "/api/venues/v1/"
 
 
 def detail_url(pk: int) -> str:
@@ -111,23 +111,23 @@ class VenueReadTests(BaseVenueTestCase):
 
         self.assertEqual(response.status_code, HTTP_200_OK)
         self.assertEqual(
-            {v["name"] for v in response.data}, {"Palace", "Arena"},
+            {v["name"] for v in response.data["results"]}, {"Palace", "Arena"},
         )
 
     def test_regular_user_sees_only_active_venues(self) -> None:
         self.client.force_authenticate(self.user)
-        self.assertEqual(len(self.client.get(LIST_URL).data), 2)
+        self.assertEqual(len(self.client.get(LIST_URL).data["results"]), 2)
 
     def test_staff_sees_inactive_venues(self) -> None:
         self.client.force_authenticate(self.staff)
-        self.assertEqual(len(self.client.get(LIST_URL).data), 3)
+        self.assertEqual(len(self.client.get(LIST_URL).data["results"]), 3)
 
     def test_filter_by_city_is_case_insensitive(self) -> None:
         response = self.client.get(LIST_URL, {"city": "aLmAtY"})
-        self.assertEqual([v["name"] for v in response.data], ["Palace"])
+        self.assertEqual([v["name"] for v in response.data["results"]], ["Palace"])
 
     def test_filter_by_unknown_city_returns_empty_list(self) -> None:
-        self.assertEqual(self.client.get(LIST_URL, {"city": "Paris"}).data, [])
+        self.assertEqual(self.client.get(LIST_URL, {"city": "Paris"}).data["results"], [])
 
     def test_retrieve_active_venue(self) -> None:
         response = self.client.get(detail_url(self.almaty.pk))
@@ -287,39 +287,74 @@ class VenueWriteTests(BaseVenueTestCase):
 
 class VenueCacheTests(BaseVenueTestCase):
     def test_cache_key_depends_on_user_type_and_city(self) -> None:
-        self.client.get(LIST_URL, {"city": " Almaty "})
-        self.client.force_authenticate(self.staff)
-        self.client.get(LIST_URL)
+        response = self.client.get(LIST_URL, {"city": "Almaty"})
+        self.assertEqual(response.status_code, HTTP_200_OK)
+        self.assertEqual(len(cache.keys("venues_list:*")), 1)
 
-        self.assertIsNotNone(cache.get("venues_list:public:almaty"))
-        self.assertIsNotNone(cache.get("venues_list:staff:all"))
+        response = self.client.get(LIST_URL)
+        self.assertEqual(response.status_code, HTTP_200_OK)
+        self.assertEqual(len(cache.keys("venues_list:*")), 2)
+
+        self.client.force_authenticate(self.staff)
+        response = self.client.get(LIST_URL)
+        self.assertEqual(response.status_code, HTTP_200_OK)
+        self.assertEqual(len(cache.keys("venues_list:*")), 3)
 
     def test_list_is_served_from_cache(self) -> None:
-        self.client.get(LIST_URL)
+        response = self.client.get(LIST_URL)
+        self.assertEqual(response.status_code, HTTP_200_OK)
+        self.assertTrue(cache.keys("venues_list:*"))
 
-        Venue.objects.create(name="Direct", address="A",
-                             city="Almaty", capacity=5)
+        Venue.objects.create(
+            name="Direct",
+            address="A",
+            city="Almaty",
+            capacity=5,
+        )
 
-        self.assertEqual(len(self.client.get(LIST_URL).data), 2)
+        cached_response = self.client.get(LIST_URL)
+        self.assertEqual(cached_response.status_code, HTTP_200_OK)
+        self.assertEqual(cached_response.data, response.data)
+        self.assertEqual(len(cached_response.data["results"]), 2)
 
     def test_public_and_staff_caches_do_not_leak(self) -> None:
         self.client.force_authenticate(self.staff)
-        self.assertEqual(len(self.client.get(LIST_URL).data), 3)
+        response = self.client.get(LIST_URL)
+        self.assertEqual(response.status_code, HTTP_200_OK)
+        self.assertEqual(
+            {v["name"] for v in response.data["results"]},
+            {"Palace", "Arena", "Old Hall"},
+        )
 
         self.client.force_authenticate(None)
-        self.assertEqual(len(self.client.get(LIST_URL).data), 2)
+        response = self.client.get(LIST_URL)
+        self.assertEqual(response.status_code, HTTP_200_OK)
+        self.assertEqual(
+            {v["name"] for v in response.data["results"]},
+            {"Palace", "Arena"},
+        )
 
     def test_write_operations_invalidate_all_list_caches(self) -> None:
-        self.client.get(LIST_URL)
-        self.client.get(LIST_URL, {"city": "Almaty"})
+        response = self.client.get(LIST_URL)
+        self.assertEqual(response.status_code, HTTP_200_OK)
+        response = self.client.get(LIST_URL, {"city": "Almaty"})
+        self.assertEqual(response.status_code, HTTP_200_OK)
+        self.assertEqual(len(cache.keys("venues_list:*")), 2)
+
         self.client.force_authenticate(self.staff)
+        response = self.client.post(
+            f"{detail_url(self.almaty.pk)}deactivate/"
+        )
 
-        self.client.post(f"{detail_url(self.almaty.pk)}deactivate/")
-
+        self.assertEqual(response.status_code, HTTP_200_OK)
         self.assertEqual(cache.keys("venues_list:*"), [])
+
         self.client.force_authenticate(None)
+        response = self.client.get(LIST_URL)
+        self.assertEqual(response.status_code, HTTP_200_OK)
         self.assertEqual(
-            [v["name"] for v in self.client.get(LIST_URL).data], ["Arena"],
+            [v["name"] for v in response.data["results"]],
+            ["Arena"],
         )
 
 

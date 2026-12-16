@@ -29,16 +29,19 @@ class VenueDetailSerializer(VenueListSerializer):
     pass
 
 
-class VenueWriteSerializer(VenueListSerializer):
-    fields = [
-        "id",
-        "name",
-        "address",
-        "city",
-        "capacity",
-        "is_active",
-        "created_at",
-    ]
+class VenueWriteSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Venue
+        fields = [
+            "id",
+            "name",
+            "address",
+            "city",
+            "capacity",
+            "is_active",
+            "created_at",
+        ]
+        read_only_fields = ["id", "created_at"]
 
     def validate_capacity(self, value: int) -> int:
         if value < 1:

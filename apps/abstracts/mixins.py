@@ -5,6 +5,10 @@ from rest_framework.response import Response as DRFResponse
 from rest_framework.serializers import Serializer
 from rest_framework.status import HTTP_200_OK
 from rest_framework.pagination import BasePagination
+from hashlib import sha256
+from django.db.models import Model
+from django.utils.translation import get_language
+from rest_framework.serializers import BaseSerializer
 
 class DRFResponseMixin:
     """
@@ -45,8 +49,24 @@ class CacheListMixin:
     CACHE_TIMEOUT = 300
 
     def get_cache_key(self) -> str:
-        raise NotImplementedError
+        user = self.request.user
 
+        user_type = (
+            f"user:{user.pk}:{user.is_staff}"
+            if user.is_authenticated
+            else "anonymous"
+        )
+
+        key_data = (
+            f"{user_type}:"
+            f"{get_language()}:"
+            f"{self.request.build_absolute_uri()}"
+        )
+
+        key_hash = sha256(key_data.encode()).hexdigest()
+
+        return f"{self.CACHE_KEY_PREFIX}:{key_hash}"
+    
     def invalidate_cache(self) -> None:
         cache.delete_pattern(f"{self.CACHE_KEY_PREFIX}:*")
 
@@ -72,3 +92,15 @@ class CacheListMixin:
             )
 
         return response
+
+    def perform_create(self, serializer: BaseSerializer) -> None:
+        super().perform_create(serializer)
+        self.invalidate_cache()
+
+    def perform_update(self, serializer: BaseSerializer) -> None:
+        super().perform_update(serializer)
+        self.invalidate_cache()
+
+    def perform_destroy(self, instance: Model) -> None:
+        super().perform_destroy(instance)
+        self.invalidate_cache()
