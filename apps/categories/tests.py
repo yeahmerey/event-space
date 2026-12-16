@@ -138,8 +138,9 @@ class CategoryReadTests(BaseCategoryTestCase):
         response = self.client.get(f"{detail_url(self.category.pk)}events/")
 
         self.assertEqual(response.status_code, HTTP_200_OK)
-        self.assertEqual([e["title"] for e in response.data], ["Published"])
-        self.assertEqual(response.data[0]["venue"]["name"], "Hall")
+        results = response.data["results"]
+        self.assertEqual([e["title"] for e in results], ["Published"])
+        self.assertEqual(results[0]["venue"]["name"], "Hall")
 
     def test_popular_reads_from_cache(self) -> None:
         self.assertEqual(self.client.get(f"{LIST_URL}popular/").data, [])

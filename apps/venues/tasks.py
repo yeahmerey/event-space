@@ -67,7 +67,7 @@ def generate_venue_occupancy_report() -> str:
         )
     )
 
-    report_lines = []
+    venue_rows = []
 
     for venue in venues:
         event_count = venue.event_count
@@ -77,24 +77,29 @@ def generate_venue_occupancy_report() -> str:
             planned_capacity / venue.capacity * 100, 2
         ) if venue.capacity else 0
 
-        report_lines.append(
-            f"{venue.name} ({venue.city}): "
-            f"{event_count} events, "
-            f"planned capacity {planned_capacity}/{venue.capacity}, "
-            f"load {load_percent}%"
-        )
+        venue_rows.append({
+            "name": venue.name,
+            "city": venue.city,
+            "events": event_count,
+            "planned": planned_capacity,
+            "capacity": venue.capacity,
+            "load": load_percent,
+        })
 
     staff_users = User.objects.filter(
         is_staff=True
     ).exclude(email="")
 
-    User = get_user_model()
-
-    report = "\n".join(
-        report_lines) or "No upcoming events in the next 7 days."
-
     for user in staff_users:
         with override(user.preferred_language):
+            report = "\n".join(
+                _(
+                    "%(name)s (%(city)s): %(events)s events, "
+                    "planned capacity %(planned)s/%(capacity)s, "
+                    "load %(load)s%%"
+                ) % row
+                for row in venue_rows
+            ) or _("No upcoming events in the next 7 days.")
             send_mail(
                 subject=_("Venue occupancy report"),
                 message=report,
@@ -103,4 +108,4 @@ def generate_venue_occupancy_report() -> str:
                 fail_silently=False,
             )
 
-    return f"Venue report generated for {len(report_lines)} venues"
+    return f"Venue report generated for {len(venue_rows)} venues"

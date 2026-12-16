@@ -17,7 +17,6 @@ from rest_framework.response import Response
 from rest_framework.serializers import BaseSerializer
 from rest_framework import status
 from django.utils import timezone
-from django.core.cache import cache
 from django.utils.decorators import method_decorator
 from apps.abstracts.decorators import throttle
 from apps.venues.tasks import notify_organizers_venue_deactivated
@@ -113,6 +112,11 @@ class VenueViewSet(CacheListMixin, ModelViewSet):
             status=Event.Status.PUBLISHED
         ).order_by("starts_at")
 
+        page = self.paginate_queryset(events)
+        if page is not None:
+            serializer = VenueEventSerializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+
         serializer = VenueEventSerializer(
             events,
             many=True,
@@ -159,12 +163,9 @@ class VenueViewSet(CacheListMixin, ModelViewSet):
         )
         return (
             f"{self.CACHE_KEY_PREFIX}:v2:{user_type}:"
-            f"{city or 'all'}:{search}:{capacity}"
+            f"{city or 'all'}:{search}:{capacity}:"
             f"{page}:{page_size}"
         )
-
-    def invalidate_venues_cache(self):
-        cache.delete_pattern(f"{self.CACHE_KEY_PREFIX}:*")
 
     def perform_create(self, serializer):
         serializer.save()

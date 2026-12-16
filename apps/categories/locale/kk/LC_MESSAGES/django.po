@@ -44,7 +44,7 @@ msgstr "Жаңа санат: %(name)s"
 
 #: .\apps\categories\tasks.py:31
 #, python-format
-msgid "A new event category has beencreated: %(name)s"
+msgid "A new event category has been created: %(name)s"
 msgstr "Жаңа іс-шара санаты құрылды: %(name)s"
 
 #: .\apps\categories\views.py:94

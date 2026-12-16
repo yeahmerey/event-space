@@ -1,6 +1,5 @@
 
 from django.contrib.admin import ModelAdmin, register
-from django.http import HttpRequest
 
 from apps.venues.models import Venue
 
@@ -80,11 +79,3 @@ class VenueAdmin(ModelAdmin):
 
     actions_on_top = True
     actions_on_bottom = True
-
-    def get_readonly_fields(
-        self,
-        request: HttpRequest,
-        obj: Venue | None = None,
-    ) -> tuple[str, ...]:
-        """Return fields that cannot be edited."""
-        return self.readonly_fields

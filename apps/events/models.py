@@ -51,6 +51,8 @@ class Event(models.Model):
 
     class Meta:
         ordering = ["-starts_at"]
+        verbose_name = _("event")
+        verbose_name_plural = _("events")
 
     def clean(self) -> None:
         super().clean()
@@ -91,6 +93,11 @@ class EventImage(models.Model):
     image = models.ImageField(_("image"), upload_to="events_images/")
     caption = models.CharField(_("caption"), max_length=200, blank=True)
 
+    class Meta:
+        ordering = ["id"]
+        verbose_name = _("event image")
+        verbose_name_plural = _("event images")
+
     def __str__(self) -> str:
         return _("Image for %(event)s") % {"event": self.event.title}
 
@@ -109,6 +116,8 @@ class EventSchedule(models.Model):
 
     class Meta:
         ordering = ["starts_at"]
+        verbose_name = _("event schedule")
+        verbose_name_plural = _("event schedules")
 
     def clean(self) -> None:
         super().clean()

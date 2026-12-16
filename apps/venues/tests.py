@@ -124,10 +124,13 @@ class VenueReadTests(BaseVenueTestCase):
 
     def test_filter_by_city_is_case_insensitive(self) -> None:
         response = self.client.get(LIST_URL, {"city": "aLmAtY"})
-        self.assertEqual([v["name"] for v in response.data["results"]], ["Palace"])
+        self.assertEqual(
+            [v["name"] for v in response.data["results"]], ["Palace"],
+        )
 
     def test_filter_by_unknown_city_returns_empty_list(self) -> None:
-        self.assertEqual(self.client.get(LIST_URL, {"city": "Paris"}).data["results"], [])
+        response = self.client.get(LIST_URL, {"city": "Paris"})
+        self.assertEqual(response.data["results"], [])
 
     def test_retrieve_active_venue(self) -> None:
         response = self.client.get(detail_url(self.almaty.pk))
@@ -155,7 +158,8 @@ class VenueReadTests(BaseVenueTestCase):
 
         self.assertEqual(response.status_code, HTTP_200_OK)
         self.assertEqual(
-            [e["title"] for e in response.data], ["Sooner", "Later"],
+            [e["title"] for e in response.data["results"]],
+            ["Sooner", "Later"],
         )
 
 

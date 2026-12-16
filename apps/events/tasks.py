@@ -3,7 +3,7 @@ from django.conf import settings
 from django.core.mail import get_connection
 from django.core.mail.message import EmailMessage
 from django.db import transaction
-from django.db.models import Max
+from django.db.models import Max, Q
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _, override
@@ -68,7 +68,7 @@ def complete_past_events() -> int:
     ).annotate(
         last_end=Max("schedules__ends_at"),
     ).filter(
-        last_end__lte=now,
+        Q(last_end__isnull=True) | Q(last_end__lte=now),
     ).values("pk")
 
     with transaction.atomic():

@@ -131,3 +131,23 @@ msgstr "Күйді бұлай өзгерту мүмкін емес."
 #: .\apps\events\views.py:151
 msgid "This event has dependent records."
 msgstr "Іс-шараға байланысты жазбалар бар."
+
+#: .\apps\events\models.py:55
+msgid "events"
+msgstr "іс-шаралар"
+
+#: .\apps\events\models.py:98
+msgid "event image"
+msgstr "іс-шара суреті"
+
+#: .\apps\events\models.py:99
+msgid "event images"
+msgstr "іс-шара суреттері"
+
+#: .\apps\events\models.py:119
+msgid "event schedule"
+msgstr "іс-шара кестесі"
+
+#: .\apps\events\models.py:120
+msgid "event schedules"
+msgstr "іс-шара кестелері"

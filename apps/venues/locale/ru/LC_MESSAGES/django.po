@@ -72,6 +72,19 @@ msgstr ""
 msgid "Venue occupancy report"
 msgstr "Отчет о загруженности площадок"
 
+#: .\apps\venues\tasks.py:97
+#, python-format
+msgid ""
+"%(name)s (%(city)s): %(events)s events, planned capacity "
+"%(planned)s/%(capacity)s, load %(load)s%%"
+msgstr ""
+"%(name)s (%(city)s): мероприятий: %(events)s, запланированная "
+"вместимость %(planned)s/%(capacity)s, загрузка %(load)s%%"
+
+#: .\apps\venues\tasks.py:102
+msgid "No upcoming events in the next 7 days."
+msgstr "В ближайшие 7 дней нет предстоящих мероприятий."
+
 #: .\apps\venues\views.py:80
 msgid "Invalid minimum capacity."
 msgstr "Некорректное значение минимальной вместимости."

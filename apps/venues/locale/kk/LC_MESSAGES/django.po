@@ -69,6 +69,19 @@ msgstr "«%(name)s» алаңы өшірілді. Алдағы іс-шарала
 msgid "Venue occupancy report"
 msgstr "Алаңдардың жүктемесі туралы есеп"
 
+#: .\apps\venues\tasks.py:97
+#, python-format
+msgid ""
+"%(name)s (%(city)s): %(events)s events, planned capacity "
+"%(planned)s/%(capacity)s, load %(load)s%%"
+msgstr ""
+"%(name)s (%(city)s): іс-шаралар саны: %(events)s, жоспарланған "
+"сыйымдылық %(planned)s/%(capacity)s, жүктеме %(load)s%%"
+
+#: .\apps\venues\tasks.py:102
+msgid "No upcoming events in the next 7 days."
+msgstr "Алдағы 7 күнде іс-шаралар жоқ."
+
 #: .\apps\venues\views.py:80
 msgid "Invalid minimum capacity."
 msgstr "Ең аз сыйымдылық мәні жарамсыз."

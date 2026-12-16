@@ -131,3 +131,23 @@ msgstr "Этот переход между статусами недоступе
 #: .\apps\events\views.py:151
 msgid "This event has dependent records."
 msgstr "У события есть связанные записи."
+
+#: .\apps\events\models.py:55
+msgid "events"
+msgstr "события"
+
+#: .\apps\events\models.py:98
+msgid "event image"
+msgstr "изображение события"
+
+#: .\apps\events\models.py:99
+msgid "event images"
+msgstr "изображения событий"
+
+#: .\apps\events\models.py:119
+msgid "event schedule"
+msgstr "расписание события"
+
+#: .\apps\events\models.py:120
+msgid "event schedules"
+msgstr "расписания событий"

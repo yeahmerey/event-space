@@ -2,13 +2,15 @@ from django.core.cache import cache
 from django.db import transaction
 from django.db.models import ProtectedError, Q, QuerySet
 from django.utils import timezone
-from django.utils.translation import gettext_lazy as _
+from django.utils.decorators import method_decorator
+from django.utils.translation import get_language, gettext_lazy as _
 from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.throttling import UserRateThrottle
+
+from apps.abstracts.decorators import throttle
 
 from .caches import public_events_version
 from .models import Event
@@ -23,18 +25,8 @@ from .serializers import (
 )
 
 
-class EventCreationThrottle(UserRateThrottle):
-    scope = "event_creation"
-    rate = "5/min"
-
-
 class EventViewSet(viewsets.ModelViewSet):
     permission_classes = (IsOrganizerOrReadOnly,)
-
-    def get_throttles(self) -> list:
-        if self.action == "create":
-            return [EventCreationThrottle()]
-        return super().get_throttles()
 
     def get_queryset(self) -> QuerySet[Event]:
         published = Q(status=Event.Status.PUBLISHED)
@@ -87,21 +79,28 @@ class EventViewSet(viewsets.ModelViewSet):
         return queryset
 
     def list(self, request, *args, **kwargs) -> Response:
-        if request.query_params or self.paginator is not None:
+        params = request.query_params
+        if params.get("search", "").strip() or params.get("category"):
             return super().list(request, *args, **kwargs)
 
         key = (
             f"events:public:list:{public_events_version()}:"
-            f"{timezone.get_current_timezone_name()}"
+            f"{get_language()}:{timezone.get_current_timezone_name()}:"
+            f"{params.get('page', 1)}:{params.get('page_size', '')}"
         )
         data = cache.get(key)
 
         if data is None:
             response = super().list(request, *args, **kwargs)
-            cache.set(key, list(response.data), timeout=120)
+            if response.status_code == status.HTTP_200_OK:
+                cache.set(key, response.data, timeout=120)
             return response
 
         return Response(data)
+
+    @method_decorator(throttle(rate="5/m", key="user"))
+    def create(self, request, *args, **kwargs) -> Response:
+        return super().create(request, *args, **kwargs)
 
     def perform_create(self, serializer) -> None:
         serializer.save(organizer=self.request.user)

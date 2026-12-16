@@ -25,6 +25,7 @@ from apps.categories.constants import (
 )
 from django.db.models import QuerySet, Count, Q
 
+
 class CategoryViewSet(CacheListMixin, ModelViewSet):
     queryset = Category.objects.all()
     serializer_class = CategoryListSerializer
@@ -72,6 +73,15 @@ class CategoryViewSet(CacheListMixin, ModelViewSet):
             status=Event.Status.PUBLISHED
         ).select_related("venue").order_by("starts_at")
 
+        page = self.paginate_queryset(events)
+        if page is not None:
+            serializer = CategoryEventSerializer(
+                page,
+                many=True,
+                context={"request": request}
+            )
+            return self.get_paginated_response(serializer.data)
+
         serializer = CategoryEventSerializer(
             events,
             many=True,
@@ -115,10 +125,10 @@ class CategoryViewSet(CacheListMixin, ModelViewSet):
     def partial_update(self, request, *args, **kwargs):
         return super().partial_update(request, *args, **kwargs)
 
-
-    #For protectedError
+    # For protectedError
     # @method_decorator(throttle(rate="10/m", key="user"))
     # def destroy(self, request, *args, **kwargs):
+
     @action(detail=False, methods=["get"])
     def popular(self, request: Request) -> Response:
         popular_categories = cache.get(

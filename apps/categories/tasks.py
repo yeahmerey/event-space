@@ -28,7 +28,7 @@ def notify_organizers_new_category(category_id: int) -> str:
                     "name": category.name,
                 },
                 message=_(
-                    "A new event category has been"
+                    "A new event category has been "
                     "created: %(name)s"
                 ) % {"name": category.name},
                 from_email=settings.DEFAULT_FROM_EMAIL,

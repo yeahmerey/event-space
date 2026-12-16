@@ -37,7 +37,7 @@ app.conf.beat_schedule = {
         "schedule": crontab(minute="*/5")
     },
     "ask-for-review-every-day": {
-        "task": "apps.reviews.tasks.ask_for_review_for_yesterdays_events",
+        "task": "apps.reviews.tasks.ask_for_reviews_for_yesterdays_events",
         "schedule": crontab(hour=11, minute=0),
     },
 }
