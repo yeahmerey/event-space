@@ -1,3 +1,4 @@
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError as ModelValidationError
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
@@ -21,19 +22,61 @@ def validate_model(instance, attrs, model) -> None:
         raise serializers.ValidationError(exc.message_dict) from exc
 
 
+class EventCategorySummarySerializer(serializers.Serializer):
+    id = serializers.IntegerField(read_only=True)
+    name = serializers.CharField(read_only=True)
+
+
+class EventVenueSummarySerializer(serializers.Serializer):
+    id = serializers.IntegerField(read_only=True)
+    name = serializers.CharField(read_only=True)
+
+
+class EventOrganizerSummarySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = get_user_model()
+        fields = ("id", "first_name", "last_name")
+        read_only_fields = fields
+
+
 class EventListSerializer(serializers.ModelSerializer):
+    category = EventCategorySummarySerializer(read_only=True)
+    venue = EventVenueSummarySerializer(read_only=True)
+    organizer = EventOrganizerSummarySerializer(read_only=True)
+    registrations_count = serializers.IntegerField(read_only=True)
+    free_seats = serializers.IntegerField(read_only=True)
+
     class Meta:
         model = Event
         fields = (
-            "id", "title", "organizer", "category", "venue",
-            "starts_at", "capacity", "status",
+            "id",
+            "title",
+            "organizer",
+            "category",
+            "venue",
+            "starts_at",
+            "capacity",
+            "status",
+            "registrations_count",
+            "free_seats",
         )
         read_only_fields = fields
 
 
 class EventWriteSerializer(serializers.ModelSerializer):
-    class Meta(EventListSerializer.Meta):
-        fields = (*EventListSerializer.Meta.fields, "description")
+    class Meta:
+        model = Event
+        fields = (
+            "id",
+            "title",
+            "organizer",
+            "category",
+            "venue",
+            "starts_at",
+            "capacity",
+            "status",
+            "description",
+        )
         read_only_fields = ("organizer", "status")
 
     def validate(self, attrs: dict) -> dict:
@@ -66,7 +109,12 @@ class EventScheduleSerializer(EventChildSerializer):
     class Meta:
         model = EventSchedule
         fields = (
-            "id", "event", "title", "description", "starts_at", "ends_at",
+            "id",
+            "event",
+            "title",
+            "description",
+            "starts_at",
+            "ends_at",
         )
 
     def validate(self, attrs: dict) -> dict:
@@ -74,12 +122,25 @@ class EventScheduleSerializer(EventChildSerializer):
         return attrs
 
 
+class EventImageReadSerializer(EventImageSerializer):
+    class Meta(EventImageSerializer.Meta):
+        read_only_fields = EventImageSerializer.Meta.fields
+
+
+class EventScheduleReadSerializer(EventScheduleSerializer):
+    class Meta(EventScheduleSerializer.Meta):
+        read_only_fields = EventScheduleSerializer.Meta.fields
+
+
 class EventDetailSerializer(EventWriteSerializer):
-    images = EventImageSerializer(many=True, read_only=True)
-    schedules = EventScheduleSerializer(many=True, read_only=True)
+    images = EventImageReadSerializer(many=True, read_only=True)
+    schedules = EventScheduleReadSerializer(many=True, read_only=True)
 
     class Meta(EventWriteSerializer.Meta):
         fields = (
             *EventWriteSerializer.Meta.fields,
-            "created_at", "updated_at", "images", "schedules",
+            "created_at",
+            "updated_at",
+            "images",
+            "schedules",
         )

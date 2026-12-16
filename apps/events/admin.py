@@ -1,4 +1,3 @@
-
 from django.contrib import admin
 
 from .models import Event, EventImage, EventSchedule
@@ -57,6 +56,9 @@ class EventAdmin(admin.ModelAdmin):
 
 @admin.register(EventImage)
 class EventImageAdmin(admin.ModelAdmin):
+    list_filter = ("event__status",)
+    readonly_fields = ("id",)
+    autocomplete_fields = ("event",)
     list_select_related = ("event",)
     list_display = ("event", "caption")
     search_fields = ("event__title", "caption")
@@ -72,6 +74,8 @@ class EventScheduleAdmin(admin.ModelAdmin):
         "ends_at",
     )
 
-    list_filter = ("starts_at",)
+    list_filter = ("starts_at", "event__status")
+    readonly_fields = ("id",)
+    autocomplete_fields = ("event",)
     search_fields = ("title", "event__title")
     ordering = ("starts_at",)

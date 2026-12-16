@@ -34,14 +34,10 @@ class EventListView(ListView):
         category = self.request.GET.get("category", "")
 
         if search:
-            queryset = queryset.filter(
-                title__icontains=search
-            )
+            queryset = queryset.filter(title__icontains=search)
 
         if category.isdigit():
-            queryset = queryset.filter(
-                category_id=int(category)
-            )
+            queryset = queryset.filter(category_id=int(category))
 
         return queryset
 
@@ -64,9 +60,7 @@ class EventDetailView(DetailView):
                 | Q(organizer=self.request.user)
             )
 
-        return queryset.filter(
-            status=Event.Status.PUBLISHED
-        )
+        return queryset.filter(status=Event.Status.PUBLISHED)
 
 
 class EventCreateView(LoginRequiredMixin, CreateView):

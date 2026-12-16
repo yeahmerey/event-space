@@ -1,9 +1,10 @@
 from django.core.cache import cache
 from django.db import transaction
-from django.db.models import ProtectedError, Q, QuerySet
+from django.db.models import Count, F, ProtectedError, Q, QuerySet
 from django.utils import timezone
+from django.utils.translation import get_language
 from django.utils.decorators import method_decorator
-from django.utils.translation import get_language, gettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, MultiPartParser
@@ -11,14 +12,17 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.abstracts.decorators import throttle
+from apps.registrations.models import Registration
 
 from .caches import public_events_version
 from .models import Event
 from .permissions import IsOrganizerOrReadOnly
 from .serializers import (
     EventDetailSerializer,
+    EventImageReadSerializer,
     EventImageSerializer,
     EventListSerializer,
+    EventScheduleReadSerializer,
     EventScheduleSerializer,
     EventWriteSerializer,
     validate_model,
@@ -28,10 +32,25 @@ from .serializers import (
 class EventViewSet(viewsets.ModelViewSet):
     permission_classes = (IsOrganizerOrReadOnly,)
 
+    @method_decorator(throttle(rate="5/m", key="user"))
+    def create(self, request, *args, **kwargs) -> Response:
+        return super().create(request, *args, **kwargs)
+
     def get_queryset(self) -> QuerySet[Event]:
-        published = Q(status=Event.Status.PUBLISHED)
-        queryset = Event.objects.all()
         user = self.request.user
+        published = Q(status=Event.Status.PUBLISHED)
+        queryset = Event.objects.select_related(
+            "organizer", "category", "venue"
+        )
+
+        if self.action in {"list", "my"}:
+            queryset = queryset.annotate(
+                registrations_count=Count(
+                    "registrations",
+                    filter=Q(registrations__status=Registration.Status.ACTIVE),
+                ),
+                free_seats=F("capacity") - F("registrations_count"),
+            )
 
         if self.action == "my":
             return queryset.filter(organizer=user)
@@ -49,7 +68,7 @@ class EventViewSet(viewsets.ModelViewSet):
 
         return queryset
 
-    def get_serializer_class(self):
+    def get_serializer_class(self) -> type[serializers.BaseSerializer]:
         if self.action in {"list", "my"}:
             return EventListSerializer
         if self.action == "retrieve":
@@ -62,29 +81,52 @@ class EventViewSet(viewsets.ModelViewSet):
         if self.action not in {"list", "my"}:
             return queryset
 
-        search = self.request.query_params.get("search", "").strip()
-        category = self.request.query_params.get("category", "")
+        params = self.request.query_params
+        search = params.get("search", "").strip()
 
         if search:
             queryset = queryset.filter(title__icontains=search)
 
-        if category:
-            field = serializers.IntegerField(min_value=1, max_value=2**63 - 1)
-            try:
-                category_id = field.run_validation(category)
-            except serializers.ValidationError as exc:
-                raise serializers.ValidationError({"category": exc.detail})
-            queryset = queryset.filter(category_id=category_id)
+        fields = {
+            "category": serializers.IntegerField(
+                min_value=1,
+                max_value=2**63 - 1,
+            ),
+            "venue": serializers.IntegerField(
+                min_value=1,
+                max_value=2**63 - 1,
+            ),
+            "status": serializers.ChoiceField(choices=Event.Status.choices),
+            "starts_after": serializers.DateTimeField(),
+            "starts_before": serializers.DateTimeField(),
+        }
+        lookups = {
+            "category": "category_id",
+            "venue": "venue_id",
+            "status": "status",
+            "starts_after": "starts_at__gte",
+            "starts_before": "starts_at__lte",
+        }
 
-        return queryset
+        for name, field in fields.items():
+            if name in params:
+                try:
+                    value = field.run_validation(params[name])
+                except serializers.ValidationError as exc:
+                    raise serializers.ValidationError(
+                        {name: exc.detail}
+                    ) from exc
+                queryset = queryset.filter(**{lookups[name]: value})
+
+        return queryset.order_by("-starts_at", "-pk")
 
     def list(self, request, *args, **kwargs) -> Response:
         params = request.query_params
-        if params.get("search", "").strip() or params.get("category"):
+        if set(params) - {"page", "page_size"}:
             return super().list(request, *args, **kwargs)
 
         key = (
-            f"events:public:list:{public_events_version()}:"
+            f"events:public:list:v2:{public_events_version()}:"
             f"{get_language()}:{timezone.get_current_timezone_name()}:"
             f"{params.get('page', 1)}:{params.get('page_size', '')}"
         )
@@ -97,10 +139,6 @@ class EventViewSet(viewsets.ModelViewSet):
             return response
 
         return Response(data)
-
-    @method_decorator(throttle(rate="5/m", key="user"))
-    def create(self, request, *args, **kwargs) -> Response:
-        return super().create(request, *args, **kwargs)
 
     def perform_create(self, serializer) -> None:
         serializer.save(organizer=self.request.user)
@@ -120,7 +158,8 @@ class EventViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["post"])
     def cancel(self, request, pk=None) -> Response:
         return self.change_status(
-            Event.Status.PUBLISHED, Event.Status.CANCELLED,
+            Event.Status.PUBLISHED,
+            Event.Status.CANCELLED,
         )
 
     def change_status(self, required: str, target: str) -> Response:
@@ -128,9 +167,11 @@ class EventViewSet(viewsets.ModelViewSet):
             event = self.get_object()
 
             if event.status not in (required, target):
-                raise serializers.ValidationError({
-                    "status": _("This status transition is unavailable."),
-                })
+                raise serializers.ValidationError(
+                    {
+                        "status": _("This status transition is unavailable."),
+                    }
+                )
 
             if event.status != target:
                 validate_model(event, {"status": target}, Event)
@@ -138,7 +179,8 @@ class EventViewSet(viewsets.ModelViewSet):
                 event.save(update_fields=["status", "updated_at"])
 
             serializer = EventDetailSerializer(
-                event, context=self.get_serializer_context(),
+                event,
+                context=self.get_serializer_context(),
             )
             return Response(serializer.data)
 
@@ -155,22 +197,49 @@ class EventViewSet(viewsets.ModelViewSet):
 class EventChildViewSet(viewsets.ModelViewSet):
     permission_classes = (IsOrganizerOrReadOnly,)
 
+    def get_serializer_class(self) -> type[serializers.BaseSerializer]:
+        if self.action in {"list", "retrieve"}:
+            return self.read_serializer_class
+        return super().get_serializer_class()
+
     def get_queryset(self) -> QuerySet:
         queryset = self.serializer_class.Meta.model.objects.select_related(
             "event",
         )
-        published = Q(event__status=Event.Status.PUBLISHED)
+        visible = Q(event__status=Event.Status.PUBLISHED)
 
         if self.request.user.is_authenticated:
-            published |= Q(event__organizer=self.request.user)
+            visible |= Q(event__organizer=self.request.user)
 
-        return queryset.filter(published)
+        return queryset.filter(visible)
+
+    def filter_queryset(self, queryset: QuerySet) -> QuerySet:
+        queryset = super().filter_queryset(queryset)
+
+        if self.action != "list":
+            return queryset
+
+        if "event" in self.request.query_params:
+            field = serializers.IntegerField(min_value=1, max_value=2**63 - 1)
+            try:
+                event_id = field.run_validation(
+                    self.request.query_params["event"]
+                )
+            except serializers.ValidationError as exc:
+                raise serializers.ValidationError(
+                    {"event": exc.detail}
+                ) from exc
+            queryset = queryset.filter(event_id=event_id)
+
+        return queryset.order_by("pk")
 
 
 class EventImageViewSet(EventChildViewSet):
     serializer_class = EventImageSerializer
+    read_serializer_class = EventImageReadSerializer
     parser_classes = (MultiPartParser, FormParser)
 
 
 class EventScheduleViewSet(EventChildViewSet):
     serializer_class = EventScheduleSerializer
+    read_serializer_class = EventScheduleReadSerializer

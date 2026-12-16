@@ -50,9 +50,9 @@ class Event(models.Model):
     updated_at = models.DateTimeField(_("updated at"), auto_now=True)
 
     class Meta:
-        ordering = ["-starts_at"]
         verbose_name = _("event")
         verbose_name_plural = _("events")
+        ordering = ["-starts_at"]
 
     def clean(self) -> None:
         super().clean()
@@ -62,19 +62,23 @@ class Event(models.Model):
             and self.starts_at
             and self.starts_at <= timezone.now()
         ):
-            raise ValidationError({
-                "starts_at": _(
-                    "Published events must start in the future."
-                ),
-            })
+            raise ValidationError(
+                {
+                    "starts_at": _(
+                        "Published events must start in the future."
+                    ),
+                }
+            )
 
         if self.venue_id and self.capacity is not None:
             if self.capacity > self.venue.capacity:
-                raise ValidationError({
-                    "capacity": _(
-                        "Event capacity cannot exceed venue capacity."
-                    ),
-                })
+                raise ValidationError(
+                    {
+                        "capacity": _(
+                            "Event capacity cannot exceed venue capacity."
+                        ),
+                    }
+                )
 
     def get_absolute_url(self) -> str:
         return reverse("events:detail", kwargs={"pk": self.pk})
@@ -115,21 +119,17 @@ class EventSchedule(models.Model):
     ends_at = models.DateTimeField(_("ends at"))
 
     class Meta:
-        ordering = ["starts_at"]
         verbose_name = _("event schedule")
         verbose_name_plural = _("event schedules")
+        ordering = ["starts_at"]
 
     def clean(self) -> None:
         super().clean()
 
-        if (
-            self.starts_at
-            and self.ends_at
-            and self.ends_at <= self.starts_at
-        ):
-            raise ValidationError({
-                "ends_at": _("End time must be later than start time.")
-            })
+        if self.starts_at and self.ends_at and self.ends_at <= self.starts_at:
+            raise ValidationError(
+                {"ends_at": _("End time must be later than start time.")}
+            )
 
     def __str__(self) -> str:
         return self.title
