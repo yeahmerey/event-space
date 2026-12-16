@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 12:56+0500\n"
+"POT-Creation-Date: 2026-12-16 20:39+0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -19,48 +19,48 @@ msgstr ""
 "n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || "
 "(n%100>=11 && n%100<=14)? 2 : 3);\n"
 
-#: .\apps.py:7 .\models.py:24
+#: .\apps\venues\apps.py:7 .\apps\venues\models.py:26
 msgid "Venues"
 msgstr "Площадки"
 
-#: .\models.py:10
+#: .\apps\venues\models.py:12
 msgid "Name"
 msgstr "Название"
 
-#: .\models.py:11
+#: .\apps\venues\models.py:13
 msgid "Address"
 msgstr "Адрес"
 
-#: .\models.py:12
+#: .\apps\venues\models.py:14
 msgid "City"
 msgstr "Город"
 
-#: .\models.py:15
+#: .\apps\venues\models.py:17
 msgid "Capacity"
 msgstr "Вместимость"
 
-#: .\models.py:19
+#: .\apps\venues\models.py:21
 msgid "Is active"
 msgstr "Активна"
 
-#: .\models.py:20
+#: .\apps\venues\models.py:22
 msgid "Created at"
 msgstr "Дата создания"
 
-#: .\models.py:23
+#: .\apps\venues\models.py:25
 msgid "Venue"
 msgstr "Площадка"
 
-#: .\serializers.py:41
+#: .\apps\venues\serializers.py:49
 msgid "Capacity must be at least 1."
 msgstr "Вместимость должна быть не менее 1."
 
-#: .\tasks.py:32
+#: .\apps\venues\tasks.py:32
 #, python-format
 msgid "Venue deactivated: %(name)s"
 msgstr "Площадка деактивировано. %(name)s"
 
-#: .\tasks.py:35
+#: .\apps\venues\tasks.py:35
 #, python-format
 msgid ""
 "The venue '%(name)s' has been deactivated. Please review your upcoming "
@@ -68,19 +68,19 @@ msgid ""
 msgstr ""
 "Площадка «%(name)s» деактивирована. Проверьте свои предстоящие мероприятия."
 
-#: .\tasks.py:99
+#: .\apps\venues\tasks.py:99
 msgid "Venue occupancy report"
 msgstr "Отчет о загруженности площадок"
 
-#: .\views.py:76
+#: .\apps\venues\views.py:80
 msgid "Invalid minimum capacity."
 msgstr "Некорректное значение минимальной вместимости."
 
-#: .\views.py:131
+#: .\apps\venues\views.py:139
 #, python-format
 msgid "Venue '%(name)s' has been deactivated."
 msgstr "Площадка «%(name)s» деактивирована."
 
-#: .\views.py:222
+#: .\apps\venues\views.py:204
 msgid "Cannot delete venue with existing events."
 msgstr "Невозможно удалить площадку с существующими мероприятиями."

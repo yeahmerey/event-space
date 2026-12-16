@@ -1,5 +1,6 @@
 from rest_framework.pagination import PageNumberPagination
 
+
 class CustomPagination(PageNumberPagination):
     """Provide configurable pagination for API endpoints."""
     page_size = 10

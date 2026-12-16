@@ -12,12 +12,18 @@ def test_throttled_view(request):
     return JsonResponse({"detail": "Request successful."})
 
 
-@override_settings(CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}})
+@override_settings(
+    CACHES={
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache"
+            }
+        }
+    )
 class ThrottleTestCase(TestCase):
     def setUp(self):
         cache.clear()  # Clear the cache before each test
         self.factory = RequestFactory()
-    
+
     def test_throttle_limit(self):
         responses = []
 

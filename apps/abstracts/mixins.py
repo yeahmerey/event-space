@@ -10,6 +10,7 @@ from django.db.models import Model
 from django.utils.translation import get_language
 from rest_framework.serializers import BaseSerializer
 
+
 class DRFResponseMixin:
     """
     Mixin to provide a standardized response format for DRF views.
@@ -66,7 +67,7 @@ class CacheListMixin:
         key_hash = sha256(key_data.encode()).hexdigest()
 
         return f"{self.CACHE_KEY_PREFIX}:{key_hash}"
-    
+
     def invalidate_cache(self) -> None:
         cache.delete_pattern(f"{self.CACHE_KEY_PREFIX}:*")
 

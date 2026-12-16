@@ -7,17 +7,20 @@ from django.utils.translation import gettext_lazy as _
 
 from apps.auths.models import Organization, User, UserProfile
 
+
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ("id", "email", "first_name", "last_name")
         read_only_fields = ("id", "email")
 
+
 class UserListSerializer(UserSerializer):
     events_count = serializers.IntegerField(read_only=True)
 
     class Meta(UserSerializer.Meta):
         fields = UserSerializer.Meta.fields + ("events_count",)
+
 
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True)
@@ -81,6 +84,7 @@ class UserProfileWriteSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         )
+
 
 class OrganizationOwnerSerializer(serializers.ModelSerializer):
     class Meta:

@@ -2,7 +2,8 @@ import os
 
 from decouple import Csv, config
 
-from settings.base import *  # noqa
+from settings.base import *  # noqa: F401,F403
+from settings.base import BASE_DIR
 
 DEBUG = False
 

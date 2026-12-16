@@ -6,12 +6,12 @@ from django.conf import settings
 from django.utils.translation import gettext_lazy as _
 
 from django.contrib.auth.models import (
-    AbstractBaseUser, 
-    PermissionsMixin, 
+    AbstractBaseUser,
+    PermissionsMixin,
     BaseUserManager,
 )
 
-from django.db.models import(
+from django.db.models import (
     EmailField,
     CharField,
     BooleanField,
@@ -28,15 +28,17 @@ class UserManager(BaseUserManager):
             **kwargs: dict[str, Any],
     ) -> 'User':
         if not email:
-            raise ValidationError(message=_('Email field is required'), code='email_empty')
+            raise ValidationError(
+                message=_('Email field is required'),
+                code='email_empty'
+            )
 
         new_user: 'User' = self.model(
-            email = self.normalize_email(email),
+            email=self.normalize_email(email),
             password=password,
             **kwargs,
         )
         return new_user
-
 
     def create_user(
         self,
@@ -46,7 +48,7 @@ class UserManager(BaseUserManager):
         password: str,
         **kwargs: dict[str, Any],
     ) -> 'User':
-        
+
         new_user: 'User' = self.__obtain_user_instance(
             email=email,
             first_name=first_name,
@@ -75,10 +77,6 @@ class UserManager(BaseUserManager):
         new_user.set_password(password)
         new_user.save(using=self._db)
         return new_user
-
-
-
-
 
 
 class User(AbstractBaseUser, PermissionsMixin):
@@ -123,6 +121,10 @@ class UserProfile(models.Model):
     class Meta:
         verbose_name = _("user profile")
         verbose_name_plural = _("user profiles")
+        ordering = ("-created_at", "id")
+
+    def __str__(self) -> str:
+        return self.user.email
 
 
 class Organization(models.Model):
@@ -141,3 +143,7 @@ class Organization(models.Model):
     class Meta:
         verbose_name = _("organization")
         verbose_name_plural = _("organizations")
+        ordering = ("name", )
+
+    def __str__(self) -> str:
+        return self.name

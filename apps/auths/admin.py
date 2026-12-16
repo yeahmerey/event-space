@@ -17,15 +17,19 @@ class CustomUserAdmin(UserAdmin):
         "is_active",
         "is_staff",
     )
-    list_filter = ("is_active", "is_staff")
+    list_filter = ("is_active", "is_staff", "preferred_language")
     search_fields = ("email", "first_name", "last_name")
 
     fieldsets = (
         (None, {"fields": ("email", "password")}),
-        ("Personal information", {
-            "fields": ("first_name", "last_name")
+        (_("Personal information"), {
+            "fields": (
+                "first_name",
+                "last_name",
+                "preferred_language",
+            )
         }),
-        ("Permissions", {
+        (_("Permissions"), {
             "fields": (
                 "is_active",
                 "is_staff",
@@ -34,7 +38,7 @@ class CustomUserAdmin(UserAdmin):
                 "user_permissions",
             )
         }),
-        ("Dates", {
+        (_("Dates"), {
             "fields": ("last_login",)
         }),
     )
@@ -57,10 +61,18 @@ class CustomUserAdmin(UserAdmin):
 class UserProfileAdmin(admin.ModelAdmin):
     list_display = ("id", "user", "phone", "created_at")
     search_fields = ("user__email", "phone")
+    list_select_related = ("user",)
+    readonly_fields = ("created_at", "updated_at")
+    autocomplete_fields = ("user",)
 
 
 @admin.register(Organization)
 class OrganizationAdmin(admin.ModelAdmin):
-    list_display = ("id", "name", "owner", "contact_email", "created_at")
+    list_display = (
+        "id", "name", "owner", "contact_email", "created_at"
+    )
     search_fields = ("name", "contact_email", "owner__email")
     list_filter = ("created_at",)
+    list_select_related = ("owner",)
+    readonly_fields = ("created_at",)
+    autocomplete_fields = ("owner",)

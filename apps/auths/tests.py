@@ -141,7 +141,6 @@ class AuthsTests(APITestCase):
         )
         self.assertNotIn("email", response.data["owner"])
 
-
     def test_profile_read_and_write(self) -> None:
         self.client.force_authenticate(self.user)
 
@@ -174,7 +173,6 @@ class AuthsTests(APITestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["bio"], "Updated profile")
 
-
     def test_user_filters(self) -> None:
         self.user.is_staff = True
         self.user.save(update_fields=["is_staff"])
@@ -200,7 +198,6 @@ class AuthsTests(APITestCase):
             response.data["results"][0]["id"], inactive.pk
         )
 
-
     def test_organization_filters(self) -> None:
         organization = Organization.objects.create(
             name="Tech Events",
@@ -220,7 +217,6 @@ class AuthsTests(APITestCase):
         self.assertEqual(
             response.data["results"][0]["id"], organization.pk
         )
-
 
     def test_user_events_count(self) -> None:
         self.user.is_staff = True

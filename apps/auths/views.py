@@ -1,5 +1,3 @@
-from django.shortcuts import render
-
 from typing import Any
 import secrets
 from apps.auths.constants import ACCESS_TOKEN_HEADER, REFRESH_TOKEN_HEADER
@@ -137,7 +135,9 @@ class UserViewSet(
             code = f"{secrets.randbelow(10 ** 6):06d}"
             PasswordResetOTPCacheAccessor.set(user.pk, code)
             send_password_reset_email.delay(user.pk, code)
-        return Response({"detail": _("If the account exists, a code was sent.")})
+        return Response(
+            {"detail": _("If the account exists, a code was sent.")}
+        )
 
     @action(
         detail=False, methods=["post"], url_path="password-reset/confirm"
@@ -206,12 +206,12 @@ class UserViewSet(
             events_count=Count("organized_events")
         )
 
-
     def get_serializer_class(self) -> type[BaseSerializer]:
         if self.action == "list":
             return UserListSerializer
 
         return UserSerializer
+
 
 class UserProfileViewSet(ModelViewSet):
     serializer_class = UserProfileReadSerializer
