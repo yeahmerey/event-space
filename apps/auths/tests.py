@@ -2,6 +2,7 @@ from unittest.mock import patch
 
 from django.core.cache import cache
 from rest_framework.test import APITestCase
+from apps.auths.constants import ACCESS_TOKEN_HEADER, REFRESH_TOKEN_HEADER
 
 from apps.auths.models import Organization, User
 
@@ -40,7 +41,11 @@ class AuthsTests(APITestCase):
             {"email": self.user.email, "password": PASSWORD},
         )
         self.assertEqual(response.status_code, 200)
-        self.assertIn("access", response.data)
+        self.assertIn(ACCESS_TOKEN_HEADER, response.headers)
+        self.assertIn(REFRESH_TOKEN_HEADER, response.headers)
+        self.assertNotIn("access", response.data)
+        self.assertNotIn("refresh", response.data)
+        self.assertEqual(response.data["email"], self.user.email)
 
     def test_login_is_throttled(self) -> None:
         for _ in range(6):

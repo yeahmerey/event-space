@@ -25,8 +25,11 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 10, 
 }
 
+ACCESS_TOKEN_LIFETIME = timedelta(minutes=15)
+REFRESH_TOKEN_LIFETIME = timedelta(days=1)
+
 SIMPLE_JWT = {
-    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=60),  # Access token lifetime
-    "REFRESH_TOKEN_LIFETIME": timedelta(days=1),     # Refresh token lifetime
-    "AUTH_HEADER_TYPES": ("Bearer",),  # Authorization header type
+    "ACCESS_TOKEN_LIFETIME": ACCESS_TOKEN_LIFETIME,
+    "REFRESH_TOKEN_LIFETIME": REFRESH_TOKEN_LIFETIME,
+    "AUTH_HEADER_TYPES": ("Bearer",),
 }

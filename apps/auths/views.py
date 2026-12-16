@@ -2,6 +2,7 @@ from django.shortcuts import render
 
 from typing import Any
 import secrets
+from apps.auths.constants import ACCESS_TOKEN_HEADER, REFRESH_TOKEN_HEADER
 
 from django.utils.translation import gettext_lazy as _
 from django.db.models import ProtectedError, QuerySet
@@ -89,14 +90,16 @@ class UserViewSet(
     def login(self, request: Request) -> Response:
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+
         user = serializer.validated_data["user"]
         refresh = RefreshToken.for_user(user)
+
         return Response(
-            {
-                "refresh": str(refresh),
-                "access": str(refresh.access_token),
-                "user": UserSerializer(user).data,
-            }
+            data=UserSerializer(user).data,
+            headers={
+                ACCESS_TOKEN_HEADER: str(refresh.access_token),
+                REFRESH_TOKEN_HEADER: str(refresh),
+            },
         )
 
     @action(detail=False, methods=["get", "patch"])
