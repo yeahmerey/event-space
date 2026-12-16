@@ -9,7 +9,7 @@ from apps.venues.models import Venue
 class VenueAdmin(ModelAdmin):
     """Venue model admin configuration."""
 
-    #Display columns in the list view of the admin interface
+    # Display columns in the list view of the admin interface
     list_display = (
         "id",
         "name",
@@ -20,20 +20,20 @@ class VenueAdmin(ModelAdmin):
         "created_at",
     )
 
-    #Specify which columns should be clickable links in the list view
+    # Specify which columns should be clickable links in the list view
     list_display_links = (
         "id",
         "name",
     )
 
-    #After filtering venues by city, availability, and creation date. 
+    # After filtering venues by city, availability, and creation date.
     list_filter = (
         "city",
         "is_active",
         "created_at",
     )
 
-    #Enable search by venue-related fields.
+    # Enable search by venue-related fields.
     search_fields = (
         "id",
         "name",
@@ -41,13 +41,13 @@ class VenueAdmin(ModelAdmin):
         "city",
     )
 
-    #These fields cannot be edited in the admin interface.
+    # These fields cannot be edited in the admin interface.
     readonly_fields = (
         "id",
         "created_at",
     )
 
-    #Define the fields displayed in the edit form of the admin interface
+    # Define the fields displayed in the edit form of the admin interface
     fields = (
         "id",
         "name",
@@ -58,7 +58,8 @@ class VenueAdmin(ModelAdmin):
         "created_at",
     )
 
-    #Sort venues by city and then by name in ascending order in the admin interface
+    # Sort venues by city and then by name in ascending order in the admin
+    # interface
     ordering = (
         "city",
         "name",
@@ -68,7 +69,8 @@ class VenueAdmin(ModelAdmin):
     list_max_show_all = 100
     empty_value_display = "—"
 
-    #Allow changing the 'is_active' status directly from the list view of the admin interface.
+    # Allow changing the 'is_active' status directly from the list view of
+    # the admin interface.
     list_editable = (
         "is_active",
     )

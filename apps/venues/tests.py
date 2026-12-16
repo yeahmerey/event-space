@@ -62,7 +62,8 @@ class BaseVenueTestCase(TestCase):
         cache.clear()
         self.addCleanup(cache.clear)
 
-        patcher = patch("apps.venues.views.notify_organizers_venue_deactivated.delay")
+        patcher = patch(
+            "apps.venues.views.notify_organizers_venue_deactivated.delay")
         self.notify_delay = patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -146,7 +147,8 @@ class VenueReadTests(BaseVenueTestCase):
     def test_events_action_returns_upcoming_published_events(self) -> None:
         self.create_event(self.almaty, days=5, title="Later")
         self.create_event(self.almaty, days=1, title="Sooner")
-        self.create_event(self.almaty, title="Draft", status=Event.Status.DRAFT)
+        self.create_event(self.almaty, title="Draft",
+                          status=Event.Status.DRAFT)
         self.create_event(self.almaty, days=-1, title="Past")
 
         response = self.client.get(f"{detail_url(self.almaty.pk)}events/")
@@ -183,7 +185,8 @@ class VenuePermissionTests(BaseVenueTestCase):
             self.client.patch(url, {"capacity": 1}).status_code,
             HTTP_403_FORBIDDEN,
         )
-        self.assertEqual(self.client.delete(url).status_code, HTTP_403_FORBIDDEN)
+        self.assertEqual(self.client.delete(
+            url).status_code, HTTP_403_FORBIDDEN)
         self.assertTrue(Venue.objects.filter(pk=self.almaty.pk).exists())
 
     def test_regular_user_cannot_deactivate(self) -> None:
@@ -205,7 +208,8 @@ class VenueWriteTests(BaseVenueTestCase):
     def test_staff_can_create(self) -> None:
         response = self.client.post(
             LIST_URL,
-            {"name": "Hall", "address": "Satpayev 5", "city": "Almaty", "capacity": 200},
+            {"name": "Hall", "address": "Satpayev 5",
+                "city": "Almaty", "capacity": 200},
             format="json",
         )
 
@@ -218,7 +222,8 @@ class VenueWriteTests(BaseVenueTestCase):
     def test_capacity_must_be_positive(self) -> None:
         response = self.client.post(
             LIST_URL,
-            {"name": "Hall", "address": "Satpayev 5", "city": "Almaty", "capacity": 0},
+            {"name": "Hall", "address": "Satpayev 5",
+                "city": "Almaty", "capacity": 0},
         )
 
         self.assertEqual(response.status_code, HTTP_400_BAD_REQUEST)
@@ -234,14 +239,16 @@ class VenueWriteTests(BaseVenueTestCase):
     def test_duplicate_location_is_rejected(self) -> None:
         response = self.client.post(
             LIST_URL,
-            {"name": "Palace", "address": "Abay 1", "city": "Almaty", "capacity": 10},
+            {"name": "Palace", "address": "Abay 1",
+                "city": "Almaty", "capacity": 10},
         )
 
         self.assertEqual(response.status_code, HTTP_400_BAD_REQUEST)
         self.assertEqual(Venue.objects.filter(name="Palace").count(), 1)
 
     def test_staff_can_update(self) -> None:
-        response = self.client.patch(detail_url(self.almaty.pk), {"capacity": 600})
+        response = self.client.patch(
+            detail_url(self.almaty.pk), {"capacity": 600})
 
         self.assertEqual(response.status_code, HTTP_200_OK)
         self.almaty.refresh_from_db()
@@ -268,7 +275,8 @@ class VenueWriteTests(BaseVenueTestCase):
         statuses = [
             self.client.post(
                 LIST_URL,
-                {"name": f"Hall {i}", "address": "Addr", "city": "Almaty", "capacity": 10},
+                {"name": f"Hall {i}", "address": "Addr",
+                    "city": "Almaty", "capacity": 10},
             ).status_code
             for i in range(11)
         ]
@@ -289,7 +297,8 @@ class VenueCacheTests(BaseVenueTestCase):
     def test_list_is_served_from_cache(self) -> None:
         self.client.get(LIST_URL)
 
-        Venue.objects.create(name="Direct", address="A", city="Almaty", capacity=5)
+        Venue.objects.create(name="Direct", address="A",
+                             city="Almaty", capacity=5)
 
         self.assertEqual(len(self.client.get(LIST_URL).data), 2)
 
@@ -318,14 +327,17 @@ class VenueTranslationTests(BaseVenueTestCase):
     def test_model_metadata_is_translated(self) -> None:
         expected = {
             "en": ("Venue", "Venues", "Capacity", "Is active", "Venues"),
-            "ru": ("Площадка", "Площадки", "Вместимость", "Активна", "Площадки"),
+            "ru": (
+                "Площадка", "Площадки", "Вместимость", "Активна", "Площадки",
+            ),
             "kk": ("Алаң", "Алаңдар", "Сыйымдылығы", "Белсенді", "Алаңдар"),
         }
         meta = Venue._meta
         config = apps.get_app_config("venues")
 
         for language, labels in expected.items():
-            with self.subTest(language=language), translation.override(language):
+            with self.subTest(language=language), \
+                    translation.override(language):
                 self.assertEqual(
                     (
                         str(meta.verbose_name),
@@ -345,10 +357,13 @@ class VenueTranslationTests(BaseVenueTestCase):
             HTTP_ACCEPT_LANGUAGE="ru",
         )
 
-        self.assertEqual(response.data["detail"], "Площадка «Palace» деактивирована.")
+        self.assertEqual(response.data["detail"],
+                         "Площадка «Palace» деактивирована.")
         self.assertEqual(response["Content-Language"], "ru")
 
-    def test_preferred_language_from_jwt_overrides_accept_language(self) -> None:
+    def test_preferred_language_from_jwt_overrides_accept_language(
+        self,
+    ) -> None:
         staff = create_user("kk@example.com", is_staff=True, language="kk")
         token = RefreshToken.for_user(staff).access_token
 
@@ -373,7 +388,8 @@ class VenueTranslationTests(BaseVenueTestCase):
             HTTP_AUTHORIZATION=f"Bearer {token}",
         )
 
-        self.assertEqual(response.data["detail"], "Площадка «Palace» деактивирована.")
+        self.assertEqual(response.data["detail"],
+                         "Площадка «Palace» деактивирована.")
 
     def test_invalid_token_falls_back_to_accept_language(self) -> None:
         response = self.client.get(

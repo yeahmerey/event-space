@@ -2,12 +2,12 @@
 # Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
 # This file is distributed under the same license as the PACKAGE package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
-# 
+#
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 19:38+0500\n"
+"POT-Creation-Date: 2026-12-16 12:56+0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -51,7 +51,36 @@ msgstr "Дата создания"
 msgid "Venue"
 msgstr "Площадка"
 
-#: .\views.py:78
+#: .\serializers.py:41
+msgid "Capacity must be at least 1."
+msgstr "Вместимость должна быть не менее 1."
+
+#: .\tasks.py:32
+#, python-format
+msgid "Venue deactivated: %(name)s"
+msgstr "Площадка деактивировано. %(name)s"
+
+#: .\tasks.py:35
+#, python-format
+msgid ""
+"The venue '%(name)s' has been deactivated. Please review your upcoming "
+"events."
+msgstr ""
+"Площадка «%(name)s» деактивирована. Проверьте свои предстоящие мероприятия."
+
+#: .\tasks.py:99
+msgid "Venue occupancy report"
+msgstr "Отчет о загруженности площадок"
+
+#: .\views.py:76
+msgid "Invalid minimum capacity."
+msgstr "Некорректное значение минимальной вместимости."
+
+#: .\views.py:131
 #, python-format
 msgid "Venue '%(name)s' has been deactivated."
 msgstr "Площадка «%(name)s» деактивирована."
+
+#: .\views.py:222
+msgid "Cannot delete venue with existing events."
+msgstr "Невозможно удалить площадку с существующими мероприятиями."
