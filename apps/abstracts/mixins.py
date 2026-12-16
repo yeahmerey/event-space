@@ -1,19 +1,20 @@
 from typing import Any, Type
-
+from django.core.cache import cache
 from rest_framework.request import Request as DRFRequest
 from rest_framework.response import Response as DRFResponse
 from rest_framework.serializers import Serializer
-from rest_framework.status import HTTP_200_OK, HTTP_400_BAD_REQUEST, HTTP_401_UNAUTHORIZED
+from rest_framework.status import HTTP_200_OK
 from rest_framework.pagination import BasePagination
+
 
 class DRFResponseMixin:
     """
     Mixin to provide a standardized response format for DRF views.
     """
     def get_drf_response(
-        self, 
+        self,
         request: DRFRequest,
-        data: Any, 
+        data: Any,
         serializer_class: Type[Serializer],
         many: bool = False,
         status_code: int = HTTP_200_OK,
@@ -23,7 +24,7 @@ class DRFResponseMixin:
             page = paginator.paginate_queryset(data, request, view=self)
             serializer = serializer_class(
                 page,
-                many=True, 
+                many=True,
                 context={'request': request},
             )
             return paginator.get_paginated_response(serializer.data)
@@ -33,6 +34,41 @@ class DRFResponseMixin:
             context={'request': request}
         )
         return DRFResponse(
-            data=serializer.data, 
-            status=status_code, 
+            data=serializer.data,
+            status=status_code,
         )
+
+
+class CacheListMixin:
+    """Provide caching for list endpoints."""
+
+    CACHE_KEY_PREFIX = ""
+    CACHE_TIMEOUT = 300
+
+    def get_cache_key(self) -> str:
+        raise NotImplementedError
+
+    def invalidate_cache(self) -> None:
+        cache.delete_pattern(
+            f"{self.CACHE_KEY_PREFIX}:*"
+        )
+
+    def list(
+            self, request: DRFRequest, *args, **kwargs
+    ) -> DRFResponse:
+        cache_key = self.get_cache_key()
+        cached_data = cache.get(cache_key)
+
+        if cached_data is not None:
+            return DRFResponse(cached_data)
+
+        response = super().list(
+            request, *args, **kwargs
+        )
+
+        cache.set(
+            cache_key,
+            response.data,
+            self.CACHE_TIMEOUT,
+        )
+        return response
