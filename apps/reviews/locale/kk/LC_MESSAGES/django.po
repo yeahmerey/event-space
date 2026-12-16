@@ -7,34 +7,95 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 18:11+0000\n"
+"POT-Creation-Date: 2026-12-15 16:41+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
-"Language: \n"
+"Language: kk\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n!=1);\n"
 
-#: apps/reviews/models.py:42
+#: apps/reviews/apps.py:8
+msgid "Reviews"
+msgstr "Пікірлер"
+
+#: apps/reviews/filters.py:23
+#, python-format
+msgid "Query parameter '%(name)s' must be a number."
+msgstr "'%(name)s' сұрау параметрі сан болуы керек."
+
+#: apps/reviews/models.py:17
+msgid "user"
+msgstr "пайдаланушы"
+
+#: apps/reviews/models.py:23
+msgid "event"
+msgstr "іс-шара"
+
+#: apps/reviews/models.py:26
+msgid "rating"
+msgstr "баға"
+
+#: apps/reviews/models.py:29
+msgid "comment"
+msgstr "түсініктеме"
+
+#: apps/reviews/models.py:30 apps/reviews/models.py:98
+msgid "created at"
+msgstr "құрылған уақыты"
+
+#: apps/reviews/models.py:31 apps/reviews/models.py:99
+msgid "updated at"
+msgstr "жаңартылған уақыты"
+
+#: apps/reviews/models.py:34 apps/reviews/models.py:89
+msgid "review"
+msgstr "пікір"
+
+#: apps/reviews/models.py:35
+msgid "reviews"
+msgstr "пікірлер"
+
+#: apps/reviews/models.py:57
 msgid "Not possible to comment on an incomplete event."
 msgstr "Аяқталмаған іс-шараға пікір қалдыруға болмайды."
 
-#: apps/reviews/models.py:51
+#: apps/reviews/models.py:68
 msgid "Only users who attended the event can leave a review."
 msgstr "Пікірді тек іс-шараға қатысқан пайдаланушы ғана қалдыра алады."
 
-#: apps/reviews/models.py:88
+#: apps/reviews/models.py:95
+msgid "author"
+msgstr "автор"
+
+#: apps/reviews/models.py:97
+msgid "content"
+msgstr "мәтін"
+
+#: apps/reviews/models.py:102
+msgid "review reply"
+msgstr "пікірге жауап"
+
+#: apps/reviews/models.py:103
+msgid "review replies"
+msgstr "пікірлерге жауаптар"
+
+#: apps/reviews/models.py:114
 msgid "Only the event organizer can reply to reviews."
 msgstr "Пікірлерге тек іс-шара ұйымдастырушысы ғана жауап бере алады."
 
-#: apps/reviews/tasks.py:38
+#: apps/reviews/serializers.py:67
+msgid "The review of a reply cannot be changed."
+msgstr "Жауапты басқа пікірге ауыстыруға болмайды."
+
+#: apps/reviews/tasks.py:42
 #, python-format
 msgid "New review for \"%(event)s\""
 msgstr "\"%(event)s\" туралы жаңа пікір"
 
-#: apps/reviews/tasks.py:40
+#: apps/reviews/tasks.py:44
 #, python-format
 msgid ""
 "%(user)s left a %(rating)s/5 review for \"%(event)s\":\n"
@@ -45,12 +106,12 @@ msgstr ""
 "\n"
 "%(comment)s"
 
-#: apps/reviews/tasks.py:65
+#: apps/reviews/tasks.py:71
 #, python-format
 msgid "Organizer replied to your review of \"%(event)s\""
 msgstr "Ұйымдастырушы сіздің \"%(event)s\" туралы пікіріңізге жауап берді"
 
-#: apps/reviews/tasks.py:66
+#: apps/reviews/tasks.py:72
 #, python-format
 msgid ""
 "Reply:\n"
@@ -61,12 +122,12 @@ msgstr ""
 "\n"
 "%(content)s"
 
-#: apps/reviews/tasks.py:96
+#: apps/reviews/tasks.py:105
 #, python-format
 msgid "How was \"%(event)s\"?"
 msgstr "\"%(event)s\" қалай өтті?"
 
-#: apps/reviews/tasks.py:98
+#: apps/reviews/tasks.py:107
 #, python-format
 msgid ""
 "You attended \"%(event)s\" yesterday. Leave a review to help other guests."
@@ -74,6 +135,6 @@ msgstr ""
 "Сіз кеше \"%(event)s\" іс-шарасына қатыстыңыз. Басқа қонақтарға көмектесу "
 "үшін пікір қалдырыңыз."
 
-#: apps/reviews/views.py:63
+#: apps/reviews/views.py:108
 msgid "Query parameter 'event' is required."
 msgstr "'event' сұрау параметрі міндетті."

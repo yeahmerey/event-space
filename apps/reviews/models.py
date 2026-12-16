@@ -14,20 +14,25 @@ class Review(models.Model):
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name="reviews",
+        verbose_name=_("user"),
     )
     event = models.ForeignKey(
         "events.Event",
         on_delete=models.CASCADE,
         related_name="reviews",
+        verbose_name=_("event"),
     )
     rating = models.PositiveSmallIntegerField(
+        _("rating"),
         validators=[MinValueValidator(1), MaxValueValidator(5)],
     )
-    comment = models.TextField()
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
+    comment = models.TextField(_("comment"))
+    created_at = models.DateTimeField(_("created at"), auto_now_add=True)
+    updated_at = models.DateTimeField(_("updated at"), auto_now=True)
 
     class Meta:
+        verbose_name = _("review")
+        verbose_name_plural = _("reviews")
         ordering = ["-created_at"]
         constraints = [
             models.UniqueConstraint(
@@ -81,17 +86,21 @@ class ReviewReply(models.Model):
         Review,
         on_delete=models.CASCADE,
         related_name="replies",
+        verbose_name=_("review"),
     )
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name="review_replies",
+        verbose_name=_("author"),
     )
-    content = models.TextField()
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
+    content = models.TextField(_("content"))
+    created_at = models.DateTimeField(_("created at"), auto_now_add=True)
+    updated_at = models.DateTimeField(_("updated at"), auto_now=True)
 
     class Meta:
+        verbose_name = _("review reply")
+        verbose_name_plural = _("review replies")
         ordering = ["created_at"]
 
     def clean(self) -> None:
