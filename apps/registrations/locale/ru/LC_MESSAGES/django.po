@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 20:39+0500\n"
+"POT-Creation-Date: 2026-12-16 22:05+0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,88 +18,108 @@ msgstr ""
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
-#: .\apps\registrations\apps.py:8
+#: admin.py:28
+msgid "Registration"
+msgstr "Регистрация"
+
+#: admin.py:29 admin.py:42
+msgid "Dates"
+msgstr "Даты"
+
+#: admin.py:41
+msgid "Ticket"
+msgstr "Билет"
+
+#: apps.py:8
 msgid "Registrations"
 msgstr "Регистрации"
 
-#: .\apps\registrations\models.py:26
+#: models.py:26
 msgid "Active"
 msgstr "Активна"
 
-#: .\apps\registrations\models.py:27
+#: models.py:27
 msgid "Cancelled"
 msgstr "Отменена"
 
-#: .\apps\registrations\models.py:28
+#: models.py:28
 msgid "Attended"
 msgstr "Посетил"
 
-#: .\apps\registrations\models.py:34
+#: models.py:34
 msgid "user"
 msgstr "пользователь"
 
-#: .\apps\registrations\models.py:40
+#: models.py:40
 msgid "event"
 msgstr "событие"
 
-#: .\apps\registrations\models.py:43 .\apps\registrations\models.py:114
+#: models.py:43 models.py:114
 msgid "status"
 msgstr "статус"
 
-#: .\apps\registrations\models.py:48 .\apps\registrations\models.py:119
+#: models.py:48 models.py:119
 msgid "created at"
 msgstr "создано"
 
-#: .\apps\registrations\models.py:51 .\apps\registrations\models.py:110
+#: models.py:51 models.py:110
 msgid "registration"
 msgstr "регистрация"
 
-#: .\apps\registrations\models.py:52
+#: models.py:52
 msgid "registrations"
 msgstr "регистрации"
 
-#: .\apps\registrations\models.py:71
+#: models.py:71
 msgid "You can only register for published events."
 msgstr "Зарегистрироваться можно только на опубликованные события."
 
-#: .\apps\registrations\models.py:76
+#: models.py:76
 msgid "You cannot register for an event that has already started."
 msgstr "Нельзя зарегистрироваться на событие, которое уже началось."
 
-#: .\apps\registrations\models.py:84
+#: models.py:84
 msgid "There are no free seats left for this event."
 msgstr "На это событие не осталось свободных мест."
 
-#: .\apps\registrations\models.py:102
+#: models.py:102
 msgid "Valid"
 msgstr "Действителен"
 
-#: .\apps\registrations\models.py:103
+#: models.py:103
 msgid "Used"
 msgstr "Использован"
 
-#: .\apps\registrations\models.py:104
+#: models.py:104
 msgid "Void"
 msgstr "Аннулирован"
 
-#: .\apps\registrations\models.py:112
+#: models.py:112
 msgid "code"
 msgstr "код"
 
-#: .\apps\registrations\models.py:122
+#: models.py:122
 msgid "ticket"
 msgstr "билет"
 
-#: .\apps\registrations\models.py:123
+#: models.py:123
 msgid "tickets"
 msgstr "билеты"
 
-#: .\apps\registrations\tasks.py:56
+#: permissions.py:13
+msgid "Only the owner or staff can manage this registration."
+msgstr "Управлять этой регистрацией может только её владелец или персонал."
+
+#: permissions.py:31
+msgid "Only the event organizer can manage this ticket."
+msgstr "Управлять этим билетом может только организатор события."
+
+#: tasks.py:56
 #, python-format
 msgid "Your ticket for \"%(event)s\""
 msgstr "Ваш билет на «%(event)s»"
 
-#: .\apps\registrations\tasks.py:58 .\apps\registrations\tasks.py:102
+#: tasks.py:58 tasks.py:102
 #, python-format
 msgid ""
 "You are registered for \"%(event)s\" on %(date)s at %(time)s.\n"
@@ -110,12 +130,12 @@ msgstr ""
 "\n"
 "Код вашего билета: %(code)s"
 
-#: .\apps\registrations\tasks.py:74
+#: tasks.py:74
 #, python-format
 msgid "Registration cancelled for \"%(event)s\""
 msgstr "Регистрация на «%(event)s» отменена"
 
-#: .\apps\registrations\tasks.py:76
+#: tasks.py:76
 #, python-format
 msgid ""
 "Your registration for \"%(event)s\" on %(date)s at %(time)s has been "
@@ -127,19 +147,19 @@ msgstr ""
 "\n"
 "Билет %(code)s больше не действителен."
 
-#: .\apps\registrations\tasks.py:100
+#: tasks.py:100
 #, python-format
 msgid "Reminder: \"%(event)s\" is tomorrow"
 msgstr "Напоминание: «%(event)s» уже завтра"
 
-#: .\apps\registrations\views.py:45
+#: views.py:45
 msgid "Only an active registration can be cancelled."
 msgstr "Отменить можно только активную регистрацию."
 
-#: .\apps\registrations\views.py:46
+#: views.py:46
 msgid "This ticket is not valid (already used or void)."
 msgstr "Билет недействителен (уже использован или аннулирован)."
 
-#: .\apps\registrations\views.py:50
+#: views.py:50
 msgid "Published event not found."
-msgstr ""
+msgstr "Опубликованное событие не найдено."

@@ -12,6 +12,7 @@ from rest_framework.status import (
 )
 from rest_framework.test import APIClient
 
+from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.cache import cache
@@ -552,3 +553,42 @@ class SeedRegistrationsTests(BaseRegistrationTestCase):
         Event.objects.all().delete()
         with self.assertRaises(CommandError):
             self.seed()
+
+
+class RegistrationAdminTranslationTests(BaseRegistrationTestCase):
+    """admin titles and API errors in ru and kk."""
+
+    url = "/api/registrations/v1/"
+
+    def test_admin_fieldset_titles(self) -> None:
+        model_admin = admin.site._registry[Ticket]
+        with translation.override("ru"):
+            self.assertEqual(str(model_admin.fieldsets[0][0]), "Билет")
+        with translation.override("kk"):
+            self.assertEqual(str(model_admin.fieldsets[1][0]), "Күндер")
+
+    def test_free_seats_404_in_kazakh(self) -> None:
+        response = APIClient().get(
+            f"{self.url}free-seats/",
+            {"event": self.event.id + 100},
+            HTTP_ACCEPT_LANGUAGE="kk",
+        )
+        self.assertEqual(response.status_code, HTTP_404_NOT_FOUND)
+        self.assertEqual(
+            str(response.data["detail"]), "Жарияланған іс-шара табылмады."
+        )
+
+    def test_ticket_permission_error_in_russian(self) -> None:
+        registration = Registration.objects.create(
+            user=self.user, event=self.event
+        )
+        client = APIClient()
+        client.force_authenticate(user=self.user)
+        response = client.patch(
+            f"{self.url}tickets/{registration.ticket.id}/",
+            {"status": "void"},
+            format="json",
+            HTTP_ACCEPT_LANGUAGE="ru",
+        )
+        self.assertEqual(response.status_code, HTTP_403_FORBIDDEN)
+        self.assertIn("организатор", str(response.data["detail"]))
