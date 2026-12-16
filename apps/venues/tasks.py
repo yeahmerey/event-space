@@ -1,5 +1,6 @@
 from datetime import timedelta
 from django.contrib.auth import get_user_model
+from django.utils.translation import gettext as _, override
 from celery import shared_task
 from django.conf import settings
 from django.core.mail import send_mail
@@ -14,30 +15,33 @@ from apps.venues.models import Venue
 def notify_organizers_venue_deactivated(venue_id: int) -> str:
     venue = Venue.objects.get(id=venue_id)
 
-    emails = list(
-        Event.objects.filter(
+    User = get_user_model()
+
+    organizers = User.objects.filter(
+        id__in=Event.objects.filter(
             venue=venue,
             starts_at__gte=timezone.now(),
             status=Event.Status.PUBLISHED,
-        )
-        .exclude(organizer__email="")
-        .values_list("organizer__email", flat=True)
-        .distinct()
-    )
+        ).values("organizer_id")
+    ).exclude(email="")
 
-    if emails:
-        send_mail(
-            subject=f"Venue deactivated: {venue.name}",
-            message=(
-                f"The venue '{venue.name}' has been deactivated. "
-                "Please review your upcoming events."
-            ),
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=emails,
-            fail_silently=False,
-        )
+    for user in organizers:
+        with override(user.preferred_language):
+            send_mail(
+                subject=_(
+                    "Venue deactivated: %(name)s"
+                ) % {"name": venue.name},
+                message=_(
+                    "The venue '%(name)s' has been "
+                    "deactivated. Please review your "
+                    "upcoming events."
+                ) % {"name": venue.name},
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[user.email],
+                fail_silently=False,
+            )
 
-    return f"Notified {len(emails)} organizers about {venue.name}"
+    return f"Notified {len(organizers)} organizers."
 
 
 @shared_task
@@ -47,7 +51,7 @@ def generate_venue_occupancy_report() -> str:
     User = get_user_model()
     event_filter = Q(
         events__starts_at__gte=now,
-        events__starts_at__lte=next_week, 
+        events__starts_at__lte=next_week,
         events__status=Event.Status.PUBLISHED,
     )
     venues = Venue.objects.filter(
@@ -57,9 +61,9 @@ def generate_venue_occupancy_report() -> str:
             "events", filter=event_filter
         ),
         planned_capacity=Sum(
-            "events__capacity", 
+            "events__capacity",
             filter=event_filter,
-            default=0, 
+            default=0,
         )
     )
 
@@ -80,24 +84,23 @@ def generate_venue_occupancy_report() -> str:
             f"load {load_percent}%"
         )
 
-    staff_emails = list(
-        User.objects.filter(is_staff=True)
-        .exclude(email="")
-        .values_list("email", flat=True)
-    )
+    staff_users = User.objects.filter(
+        is_staff=True
+    ).exclude(email="")
 
     User = get_user_model()
 
+    report = "\n".join(
+        report_lines) or "No upcoming events in the next 7 days."
 
-    message = "\n".join(report_lines) or "No upcoming events in the next 7 days."
-
-    if staff_emails:
-        send_mail(
-            subject="Venue occupancy report — next 7 days",
-            message=message,
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=staff_emails,
-            fail_silently=False,
-        )
+    for user in staff_users:
+        with override(user.preferred_language):
+            send_mail(
+                subject=_("Venue occupancy report"),
+                message=report,
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[user.email],
+                fail_silently=False,
+            )
 
     return f"Venue report generated for {len(report_lines)} venues"
