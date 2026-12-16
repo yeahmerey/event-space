@@ -18,10 +18,10 @@ def notify_organizers_venue_deactivated(venue_id: int) -> str:
     User = get_user_model()
 
     organizers = User.objects.filter(
-        id__in = Event.objects.filter(
-            venue=venue, 
-            starts_at__gte = timezone.now(), 
-            status=Event.Status.PUBLISHED, 
+        id__in=Event.objects.filter(
+            venue=venue,
+            starts_at__gte=timezone.now(),
+            status=Event.Status.PUBLISHED,
         ).values("organizer_id")
     ).exclude(email="")
 
@@ -29,16 +29,16 @@ def notify_organizers_venue_deactivated(venue_id: int) -> str:
         with override(user.preferred_language):
             send_mail(
                 subject=_(
-                    "Venue deactivated: %(name)s" 
+                    "Venue deactivated: %(name)s"
                 ) % {"name": venue.name},
                 message=_(
                     "The venue '%(name)s' has been "
                     "deactivated. Please review your "
                     "upcoming events."
                 ) % {"name": venue.name},
-                from_email = settings.DEFAULT_FROM_EMAIL, 
+                from_email=settings.DEFAULT_FROM_EMAIL,
                 recipient_list=[user.email],
-                fail_silently=False,  
+                fail_silently=False,
             )
 
     return f"Notified {len(organizers)} organizers."
@@ -51,7 +51,7 @@ def generate_venue_occupancy_report() -> str:
     User = get_user_model()
     event_filter = Q(
         events__starts_at__gte=now,
-        events__starts_at__lte=next_week, 
+        events__starts_at__lte=next_week,
         events__status=Event.Status.PUBLISHED,
     )
     venues = Venue.objects.filter(
@@ -61,9 +61,9 @@ def generate_venue_occupancy_report() -> str:
             "events", filter=event_filter
         ),
         planned_capacity=Sum(
-            "events__capacity", 
+            "events__capacity",
             filter=event_filter,
-            default=0, 
+            default=0,
         )
     )
 
@@ -90,17 +90,17 @@ def generate_venue_occupancy_report() -> str:
 
     User = get_user_model()
 
-
-    report = "\n".join(report_lines) or "No upcoming events in the next 7 days."
+    report = "\n".join(
+        report_lines) or "No upcoming events in the next 7 days."
 
     for user in staff_users:
         with override(user.preferred_language):
             send_mail(
                 subject=_("Venue occupancy report"),
                 message=report,
-                from_email=settings.DEFAULT_FROM_EMAIL, 
+                from_email=settings.DEFAULT_FROM_EMAIL,
                 recipient_list=[user.email],
-                fail_silently=False, 
+                fail_silently=False,
             )
 
     return f"Venue report generated for {len(report_lines)} venues"

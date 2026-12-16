@@ -52,7 +52,9 @@ class BaseCategoryTestCase(TestCase):
     def setUp(self) -> None:
         cache.clear()
 
-        patcher = patch("apps.categories.views.notify_organizers_new_category.delay")
+        patcher = patch(
+            "apps.categories.views.notify_organizers_new_category.delay"
+        )
         self.notify_delay = patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -132,7 +134,9 @@ class CategoryReadTests(BaseCategoryTestCase):
     def test_popular_reads_from_cache(self) -> None:
         self.assertEqual(self.client.get(f"{LIST_URL}popular/").data, [])
 
-        cached = [{"id": 1, "name": "Music", "slug": "music", "event_count": 3}]
+        cached = [
+            {"id": 1, "name": "Music", "slug": "music", "event_count": 3}
+        ]
         cache.set("popular_categories", cached)
 
         self.assertEqual(self.client.get(f"{LIST_URL}popular/").data, cached)
@@ -230,7 +234,8 @@ class CategoryWriteTests(BaseCategoryTestCase):
         self.assertEqual(response.status_code, HTTP_400_BAD_REQUEST)
         self.assertEqual(
             response.data["detail"],
-            "Cannot delete category because it is associated with existing events.",
+            "Cannot delete category because it is associated with "
+            "existing events.",
         )
         self.assertTrue(Category.objects.filter(pk=self.category.pk).exists())
 
@@ -290,7 +295,8 @@ class CategoryTranslationTests(BaseCategoryTestCase):
         meta = Category._meta
 
         for language, labels in expected.items():
-            with self.subTest(language=language), translation.override(language):
+            with self.subTest(language=language), \
+                    translation.override(language):
                 self.assertEqual(
                     (
                         str(meta.verbose_name),
@@ -320,7 +326,8 @@ class CategoryTranslationTests(BaseCategoryTestCase):
         expected = {
             "ru": "Невозможно удалить категорию, так как она связана "
                   "с существующими мероприятиями.",
-            "kk": "Санатты жою мүмкін емес, себебі ол бар іс-шаралармен байланысты.",
+            "kk": "Санатты жою мүмкін емес, себебі ол бар іс-шаралармен "
+                  "байланысты.",
         }
 
         for language, message in expected.items():
