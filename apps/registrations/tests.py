@@ -121,7 +121,7 @@ class RegistrationTests(BaseRegistrationTestCase):
 
 
 class RegistrationApiTests(BaseRegistrationTestCase):
-    url = "/api/registrations/"
+    url = "/api/registrations/v1/"
 
     def client_for(self, user) -> APIClient:
         client = APIClient()
@@ -168,7 +168,7 @@ class RegistrationApiTests(BaseRegistrationTestCase):
 
 
 class FreeSeatsCacheTests(BaseRegistrationTestCase):
-    url = "/api/registrations/"
+    url = "/api/registrations/v1/"
 
     def client_for(self, user) -> APIClient:
         client = APIClient()
@@ -212,7 +212,7 @@ class RegistrationTaskTests(BaseRegistrationTestCase):
     def test_ticket_email_is_queued_after_registration(self) -> None:
         client = APIClient()
         client.force_authenticate(user=self.user)
-        response = client.post("/api/registrations/", {"event": self.event.id}, format="json")
+        response = client.post("/api/registrations/v1/", {"event": self.event.id}, format="json")
 
         self.send_ticket_email_delay.assert_called_once_with(response.data["id"])
 
@@ -220,7 +220,7 @@ class RegistrationTaskTests(BaseRegistrationTestCase):
         registration = Registration.objects.create(user=self.user, event=self.event)
         client = APIClient()
         client.force_authenticate(user=self.user)
-        client.post(f"/api/registrations/{registration.id}/cancel/")
+        client.post(f"/api/registrations/v1/{registration.id}/cancel/")
 
         self.send_cancellation_email_delay.assert_called_once_with(registration.id)
 
@@ -289,7 +289,7 @@ class RegistrationTranslationTests(BaseRegistrationTestCase):
 class RegistrationSerializerFilterTests(BaseRegistrationTestCase):
     """Separate serializers and filters."""
 
-    url = "/api/registrations/"
+    url = "/api/registrations/v1/"
 
     def client_for(self, user) -> APIClient:
         client = APIClient()
@@ -361,7 +361,7 @@ class RegistrationSerializerFilterTests(BaseRegistrationTestCase):
 class RegistrationQueryTests(BaseRegistrationTestCase):
     """Nested fields and number of SQL queries."""
 
-    url = "/api/registrations/"
+    url = "/api/registrations/v1/"
 
     def setUp(self) -> None:
         super().setUp()
@@ -406,3 +406,60 @@ class RegistrationQueryTests(BaseRegistrationTestCase):
             f"{self.url}free-seats/", {"event": self.event.id + 100}
         )
         self.assertEqual(response.status_code, HTTP_404_NOT_FOUND)
+
+class RegistrationPaginationTests(BaseRegistrationTestCase):
+    """Paginator in registrations, my and tickets."""
+
+    url = "/api/registrations/v1/"
+
+    def client_for(self, user) -> APIClient:
+        client = APIClient()
+        client.force_authenticate(user=user)
+        return client
+
+    def setUp(self) -> None:
+        super().setUp()
+        for number in range(12):
+            Registration.objects.create(
+                user=self.user, event=self.event_copy(number)
+            )
+
+    def event_copy(self, number: int) -> Event:
+        return Event.objects.create(
+            title=f"Event {number}",
+            description="Copy",
+            organizer=self.organizer,
+            category=self.event.category,
+            venue=self.event.venue,
+            starts_at=self.event.starts_at,
+            capacity=5,
+            status=Event.Status.PUBLISHED,
+        )
+
+    def test_list_is_paginated(self) -> None:
+        response = self.client_for(self.user).get(self.url, {"page_size": 5})
+
+        self.assertEqual(response.data["count"], 12)
+        self.assertEqual(len(response.data["results"]), 5)
+        self.assertIsNotNone(response.data["next"])
+
+    def test_second_page(self) -> None:
+        response = self.client_for(self.user).get(
+            self.url, {"page_size": 5, "page": 3}
+        )
+        self.assertEqual(len(response.data["results"]), 2)
+        self.assertIsNone(response.data["next"])
+
+    def test_my_is_paginated(self) -> None:
+        response = self.client_for(self.user).get(
+            f"{self.url}my/", {"page_size": 5}
+        )
+        self.assertEqual(response.data["count"], 12)
+        self.assertEqual(len(response.data["results"]), 5)
+
+    def test_tickets_are_paginated(self) -> None:
+        response = self.client_for(self.user).get(
+            f"{self.url}tickets/", {"page_size": 5, "page": 2}
+        )
+        self.assertEqual(response.data["count"], 12)
+        self.assertEqual(len(response.data["results"]), 5)

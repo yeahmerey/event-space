@@ -112,6 +112,10 @@ class RegistrationViewSet(ModelViewSet):
     @action(detail=False, methods=["get"])
     def my(self, request: Request) -> Response:
         registrations = self.get_queryset().filter(user=request.user)
+        page = self.paginate_queryset(registrations)
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
         serializer = self.get_serializer(registrations, many=True)
         return Response(serializer.data)
 
