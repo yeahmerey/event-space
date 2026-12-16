@@ -3,6 +3,7 @@ from django.shortcuts import render
 from typing import Any
 import secrets
 from apps.auths.constants import ACCESS_TOKEN_HEADER, REFRESH_TOKEN_HEADER
+from rest_framework_simplejwt.views import TokenRefreshView
 
 from django.utils.translation import gettext_lazy as _
 from django.db.models import ProtectedError, QuerySet
@@ -193,3 +194,15 @@ class OrganizationViewSet(ModelViewSet):
 
     def perform_create(self, serializer: BaseSerializer) -> None:
         serializer.save(owner=self.request.user)
+
+
+class CustomTokenRefreshView(TokenRefreshView):
+
+    def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        response = super().post(request, *args, **kwargs)
+
+        if response.status_code == 200:
+            access_token = response.data.pop("access")
+            response[ACCESS_TOKEN_HEADER] = access_token
+
+        return response

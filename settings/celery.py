@@ -32,4 +32,12 @@ app.conf.beat_schedule = {
         "task": "apps.registrations.tasks.send_event_reminders",
         "schedule": crontab(hour=10, minute=0),
     },
+    "complete-past-events-every-5-minutes": {
+        "task": "apps.events.tasks.complete_past_events",
+        "schedule": crontab(minute="*/5")
+    }, 
+    "ask-for-review-every-day": {
+        "task": "apps.reviews.tasks.ask_for_review_for_yesterdays_events",
+        "schedule": crontab(hour=11, minute=0),
+    },
 }
